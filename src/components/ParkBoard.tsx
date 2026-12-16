@@ -49,6 +49,7 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
   const [hoverCell, setHoverCell] = useState<Coord | null>(null);
   // Touch/iPad pinned preview anchor (two-step placement + finger drag + nudge pad)
   const [pinnedAnchor, setPinnedAnchor] = useState<Coord | null>(null);
+  const [confirmReady, setConfirmReady] = useState<boolean>(false);
   const isTouchDraggingRef = useRef<boolean>(false);
   const lastPointerTypeRef = useRef<string>('mouse');
 
@@ -60,7 +61,19 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
   useEffect(() => {
     setPinnedAnchor(null);
     setHoverCell(null);
+    setConfirmReady(false);
   }, [selectedTile?.instanceId, isInteractive, expansionMode]);
+
+  // Brief 350ms anti-misclick guard whenever touch preview locks or moves
+  useEffect(() => {
+    if (!pinnedAnchor) {
+      setConfirmReady(false);
+      return;
+    }
+    setConfirmReady(false);
+    const timer = window.setTimeout(() => setConfirmReady(true), 350);
+    return () => window.clearTimeout(timer);
+  }, [pinnedAnchor?.[0], pinnedAnchor?.[1]]);
 
   useEffect(() => {
     const el = wrapperRef.current;
@@ -223,20 +236,8 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
     const anchor = getAnchorForClientXY(e.clientX, e.clientY, false);
     if (!anchor) return;
 
-    // Second tap on the exact same valid pinned spot confirms immediately!
-    if (
-      pinnedAnchor &&
-      pinnedAnchor[0] === anchor[0] &&
-      pinnedAnchor[1] === anchor[1]
-    ) {
-      const check = validatePlacement(player, transformedCells, anchor[0], anchor[1]);
-      if (check.valid) {
-        onPlaceTile(anchor[0], anchor[1]);
-        setPinnedAnchor(null);
-        return;
-      }
-    }
-
+    // On touch devices, tapping or dragging the board ONLY moves/previews — never auto-places!
+    // Players must explicitly tap the green "確認放置" button below the board.
     isTouchDraggingRef.current = true;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -580,15 +581,17 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled={!validation?.valid}
+              disabled={!validation?.valid || !confirmReady}
               onClick={confirmPinnedPlacement}
-              className="flex-1 h-11 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:bg-stone-300 disabled:text-stone-500 active:scale-[0.99] text-white font-black text-sm shadow flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 h-11 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:bg-stone-300 disabled:text-stone-500 active:scale-[0.99] text-white font-black text-sm shadow flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <Check size={18} />
               <span>
-                {validation?.valid
-                  ? `確認放置【${TILE_MAP[selectedTile.defId].name}】`
-                  : '此位置無法放置（請微調或旋轉）'}
+                {!validation?.valid
+                  ? '此位置無法放置（請微調或旋轉）'
+                  : !confirmReady
+                    ? '鎖定位置中...'
+                    : `確認放置【${TILE_MAP[selectedTile.defId].name}】`}
               </span>
             </button>
             <button
