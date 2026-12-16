@@ -1,6 +1,10 @@
 @import "tailwindcss";
 
 @layer base {
+  html, body {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
   body {
     font-family: 'Noto Sans TC', 'Fredoka', system-ui, -apple-system, sans-serif;
     background-color: #FDF7EC;

@@ -1,4 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Check,
+  FlipHorizontal2,
+  RotateCw,
+  X,
+} from 'lucide-react';
 import { BOARD_TEMPLATE_MAP, ICON_META, TILE_MAP } from '../game/catalog';
 import { getValidExpansionSlots, validatePlacement } from '../game/engine';
 import { getBoundingBox } from '../game/geometry';
@@ -17,6 +27,8 @@ interface ParkBoardProps {
   selectedExpansionPile: 0 | 1;
   onPlaceTile: (anchorX: number, anchorY: number) => void;
   onSelectExpansionSlot: (bx: number, by: number) => void;
+  onRotateTile?: () => void;
+  onFlipTileX?: () => void;
   cellSize?: number;
   zoomedOut?: boolean;
 }
@@ -29,13 +41,26 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
   expansionMode,
   onPlaceTile,
   onSelectExpansionSlot,
+  onRotateTile,
+  onFlipTileX,
   cellSize = 54,
   zoomedOut = false,
 }) => {
   const [hoverCell, setHoverCell] = useState<Coord | null>(null);
+  // Touch/iPad pinned preview anchor (two-step placement + finger drag + nudge pad)
+  const [pinnedAnchor, setPinnedAnchor] = useState<Coord | null>(null);
+  const isTouchDraggingRef = useRef<boolean>(false);
+  const lastPointerTypeRef = useRef<string>('mouse');
+
   const [containerWidth, setContainerWidth] = useState<number>(680);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
+
+  // Clear touch preview whenever selected tile changes or interactive mode ends
+  useEffect(() => {
+    setPinnedAnchor(null);
+    setHoverCell(null);
+  }, [selectedTile?.instanceId, isInteractive, expansionMode]);
 
   useEffect(() => {
     const el = wrapperRef.current;
@@ -82,20 +107,24 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
   const originGx = minBx * 4;
   const originGy = minBy * 4;
 
-  // Dynamically scale cellSize: when zoomedOut is ON, fit ALL boards & expansion slots cleanly inside containerWidth
+  // Dynamically scale cellSize:
+  // - When zoomedOut is ON, fit ALL boards & expansion slots cleanly inside containerWidth
+  // - Even when zoomedOut is OFF, auto-fit narrow screens (iPhone/iPad portrait) so boards never clip
   const effectiveCellSize = useMemo(() => {
+    const maxFitByWidth = Math.floor((containerWidth - 12) / Math.max(1, totalCols));
     if (zoomedOut) {
-      const maxFitByWidth = Math.floor((containerWidth - 16) / Math.max(1, totalCols));
       const maxFitByHeight = Math.floor(420 / Math.max(1, totalRows));
       return Math.max(20, Math.min(34, maxFitByWidth, maxFitByHeight));
     }
-    return colsBoards >= 4
-      ? Math.min(cellSize, 36)
-      : colsBoards === 3
-        ? Math.min(cellSize, 42)
-        : rowsBoards >= 3
-          ? Math.min(cellSize, 44)
-          : cellSize;
+    const baseSize =
+      colsBoards >= 4
+        ? Math.min(cellSize, 36)
+        : colsBoards === 3
+          ? Math.min(cellSize, 42)
+          : rowsBoards >= 3
+            ? Math.min(cellSize, 44)
+            : cellSize;
+    return Math.max(26, Math.min(baseSize, maxFitByWidth));
   }, [zoomedOut, containerWidth, totalCols, totalRows, colsBoards, rowsBoards, cellSize]);
 
   const boardLookup = useMemo(() => {
@@ -111,14 +140,16 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
     [validExpansionSlots]
   );
 
-  // Compute anchor from hovered cell so the tile centers nicely under the cursor
+  // Compute anchor: touch pinnedAnchor takes precedence, otherwise mouse hoverCell
   const previewAnchor: Coord | null = useMemo(() => {
-    if (!hoverCell || !selectedTile || !isInteractive || expansionMode) return null;
+    if (!selectedTile || !isInteractive || expansionMode) return null;
+    if (pinnedAnchor) return pinnedAnchor;
+    if (!hoverCell) return null;
     const { width, height } = getBoundingBox(transformedCells);
     const offsetX = Math.floor((width - 1) / 2);
     const offsetY = Math.floor((height - 1) / 2);
     return [hoverCell[0] - offsetX, hoverCell[1] - offsetY];
-  }, [hoverCell, selectedTile, isInteractive, expansionMode, transformedCells]);
+  }, [pinnedAnchor, hoverCell, selectedTile, isInteractive, expansionMode, transformedCells]);
 
   const validation = useMemo(() => {
     if (!previewAnchor || !selectedTile) return null;
@@ -171,21 +202,86 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
     }
   };
 
-  const handleBoardClick = (e: React.MouseEvent) => {
-    if (!isInteractive || !selectedTile || expansionMode) return;
-    const cell = getCellFromClientXY(e.clientX, e.clientY);
-    if (!cell) return;
+  const getAnchorForClientXY = (
+    clientX: number,
+    clientY: number,
+    liftForFinger = false
+  ): Coord | null => {
+    // Lift touch target slightly upward so fingertip does not hide the tile on iPhone/iPad
+    const adjustedY = liftForFinger ? clientY - effectiveCellSize * 0.55 : clientY;
+    const cell = getCellFromClientXY(clientX, adjustedY) ?? getCellFromClientXY(clientX, clientY);
+    if (!cell) return null;
     const { width, height } = getBoundingBox(transformedCells);
-    const ax = cell[0] - Math.floor((width - 1) / 2);
-    const ay = cell[1] - Math.floor((height - 1) / 2);
-    const check = validatePlacement(player, transformedCells, ax, ay);
-    if (check.valid) {
-      onPlaceTile(ax, ay);
-      setHoverCell(null);
-    } else {
-      // On touch devices, show red/feedback preview for the tapped cell
-      setHoverCell(cell);
+    return [cell[0] - Math.floor((width - 1) / 2), cell[1] - Math.floor((height - 1) / 2)];
+  };
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    lastPointerTypeRef.current = e.pointerType;
+    if (e.pointerType === 'mouse') return; // Desktop mouse handled by hover + click
+    if (!isInteractive || !selectedTile || expansionMode) return;
+
+    const anchor = getAnchorForClientXY(e.clientX, e.clientY, false);
+    if (!anchor) return;
+
+    // Second tap on the exact same valid pinned spot confirms immediately!
+    if (
+      pinnedAnchor &&
+      pinnedAnchor[0] === anchor[0] &&
+      pinnedAnchor[1] === anchor[1]
+    ) {
+      const check = validatePlacement(player, transformedCells, anchor[0], anchor[1]);
+      if (check.valid) {
+        onPlaceTile(anchor[0], anchor[1]);
+        setPinnedAnchor(null);
+        return;
+      }
     }
+
+    isTouchDraggingRef.current = true;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if capture unavailable
+    }
+    setPinnedAnchor(anchor);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse' || !isTouchDraggingRef.current) return;
+    if (!isInteractive || !selectedTile || expansionMode) return;
+    const anchor = getAnchorForClientXY(e.clientX, e.clientY, true);
+    if (anchor && (!pinnedAnchor || anchor[0] !== pinnedAnchor[0] || anchor[1] !== pinnedAnchor[1])) {
+      setPinnedAnchor(anchor);
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse') return;
+    isTouchDraggingRef.current = false;
+  };
+
+  const handleBoardClick = (e: React.MouseEvent) => {
+    // Touch/pen uses two-step preview + confirm (handled by pointer events & confirm bar)
+    if (lastPointerTypeRef.current !== 'mouse') return;
+    if (!isInteractive || !selectedTile || expansionMode) return;
+    const anchor = getAnchorForClientXY(e.clientX, e.clientY, false);
+    if (!anchor) return;
+    const check = validatePlacement(player, transformedCells, anchor[0], anchor[1]);
+    if (check.valid) {
+      onPlaceTile(anchor[0], anchor[1]);
+      setHoverCell(null);
+    }
+  };
+
+  const nudgePinned = (dx: number, dy: number) => {
+    if (!pinnedAnchor) return;
+    setPinnedAnchor([pinnedAnchor[0] + dx, pinnedAnchor[1] + dy]);
+  };
+
+  const confirmPinnedPlacement = () => {
+    if (!pinnedAnchor || !validation?.valid) return;
+    onPlaceTile(pinnedAnchor[0], pinnedAnchor[1]);
+    setPinnedAnchor(null);
   };
 
   return (
@@ -213,8 +309,13 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
             </div>
           )
         ) : isInteractive && selectedTile ? (
-          <div className="text-xs text-amber-900/70 font-medium">
-            移動游標至公園格線上預覽放置位置（按 <kbd className="px-1.5 py-0.5 bg-amber-100 rounded border border-amber-300 font-bold">R</kbd> 旋轉、<kbd className="px-1.5 py-0.5 bg-amber-100 rounded border border-amber-300 font-bold">F</kbd> 翻轉）
+          <div className="text-xs text-amber-900/75 font-medium text-center">
+            <span className="hidden sm:inline">
+              移動游標預覽點擊放置（<kbd className="px-1.5 py-0.5 bg-amber-100 rounded border border-amber-300 font-bold">R</kbd> 旋轉、<kbd className="px-1.5 py-0.5 bg-amber-100 rounded border border-amber-300 font-bold">F</kbd> 翻轉）
+            </span>
+            <span className="sm:hidden">
+              👆 點擊或滑動棋盤預覽位置，微調後按「確認放置」
+            </span>
           </div>
         ) : (
           <div className="text-xs text-stone-500">
@@ -228,11 +329,16 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
         ref={gridRef}
         onDragOver={handleDragOver}
         onDrop={handleDrop}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
         onMouseLeave={() => setHoverCell(null)}
         onClick={handleBoardClick}
         style={{
           width: totalCols * effectiveCellSize,
           height: totalRows * effectiveCellSize,
+          touchAction: isInteractive && selectedTile && !expansionMode ? 'none' : 'manipulation',
         }}
         className="relative rounded-2xl select-none"
       >
@@ -404,6 +510,99 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
           </div>
         )}
       </div>
+
+      {/* Touch Precision Dock (iPhone / iPad friendly 2-step placement & 1-cell nudge controls) */}
+      {isInteractive && selectedTile && !expansionMode && pinnedAnchor && (
+        <div className="mt-5 w-full max-w-md bg-[#FFF9EB] border-2 border-amber-400 rounded-2xl p-2.5 shadow-md flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            {/* 4-Way 1-Cell Nudge Pad */}
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => nudgePinned(-1, 0)}
+                className="w-10 h-10 rounded-xl bg-white hover:bg-amber-100 active:scale-95 border border-amber-300 flex items-center justify-center text-amber-900 shadow-2xs cursor-pointer"
+                aria-label="往左移一格"
+              >
+                <ArrowLeft size={18} />
+              </button>
+              <button
+                type="button"
+                onClick={() => nudgePinned(0, -1)}
+                className="w-10 h-10 rounded-xl bg-white hover:bg-amber-100 active:scale-95 border border-amber-300 flex items-center justify-center text-amber-900 shadow-2xs cursor-pointer"
+                aria-label="往上移一格"
+              >
+                <ArrowUp size={18} />
+              </button>
+              <button
+                type="button"
+                onClick={() => nudgePinned(0, 1)}
+                className="w-10 h-10 rounded-xl bg-white hover:bg-amber-100 active:scale-95 border border-amber-300 flex items-center justify-center text-amber-900 shadow-2xs cursor-pointer"
+                aria-label="往下移一格"
+              >
+                <ArrowDown size={18} />
+              </button>
+              <button
+                type="button"
+                onClick={() => nudgePinned(1, 0)}
+                className="w-10 h-10 rounded-xl bg-white hover:bg-amber-100 active:scale-95 border border-amber-300 flex items-center justify-center text-amber-900 shadow-2xs cursor-pointer"
+                aria-label="往右移一格"
+              >
+                <ArrowRight size={18} />
+              </button>
+            </div>
+
+            {/* Quick Rotate / Flip right on the preview */}
+            <div className="flex items-center gap-1">
+              {onRotateTile && (
+                <button
+                  type="button"
+                  onClick={onRotateTile}
+                  className="h-10 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 active:scale-95 border border-amber-300 text-amber-950 text-xs font-extrabold flex items-center gap-1 cursor-pointer"
+                >
+                  <RotateCw size={15} />
+                  <span>旋轉</span>
+                </button>
+              )}
+              {onFlipTileX && (
+                <button
+                  type="button"
+                  onClick={onFlipTileX}
+                  className="h-10 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 active:scale-95 border border-amber-300 text-amber-950 text-xs font-extrabold flex items-center gap-1 cursor-pointer"
+                >
+                  <FlipHorizontal2 size={15} />
+                  <span>翻轉</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Big Confirm / Cancel Row */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={!validation?.valid}
+              onClick={confirmPinnedPlacement}
+              className="flex-1 h-11 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:bg-stone-300 disabled:text-stone-500 active:scale-[0.99] text-white font-black text-sm shadow flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Check size={18} />
+              <span>
+                {validation?.valid
+                  ? `確認放置【${TILE_MAP[selectedTile.defId].name}】`
+                  : '此位置無法放置（請微調或旋轉）'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPinnedAnchor(null)}
+              className="h-11 px-3.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer"
+              aria-label="取消預覽"
+            >
+              <X size={16} />
+              <span>取消</span>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

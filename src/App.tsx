@@ -585,6 +585,8 @@ export function App() {
                 selectedExpansionPile={selectedExpansionPile}
                 onPlaceTile={handlePlaceTile}
                 onSelectExpansionSlot={handleSelectExpansionSlot}
+                onRotateTile={handleRotate}
+                onFlipTileX={handleFlipX}
                 cellSize={viewedPlayer.boards.length >= 3 ? 48 : 56}
                 zoomedOut={isZoomedOut}
               />
@@ -603,42 +605,42 @@ export function App() {
 
               {/* Rotate / Flip / Pass Controls */}
               {isViewingActiveHuman && !activeReward && (
-                <div className="flex items-center gap-1.5 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
                     disabled={!selectedTile}
                     onClick={handleRotate}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 disabled:opacity-40 text-amber-900 text-xs font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-2 sm:py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 active:scale-95 disabled:opacity-40 text-amber-900 text-xs font-bold cursor-pointer"
                     title="旋轉 90° (快捷鍵 R)"
                   >
-                    <RotateCw size={14} />
+                    <RotateCw size={15} />
                     <span>旋轉 (R)</span>
                   </button>
                   <button
                     type="button"
                     disabled={!selectedTile}
                     onClick={handleFlipX}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 disabled:opacity-40 text-amber-900 text-xs font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-2 sm:py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 active:scale-95 disabled:opacity-40 text-amber-900 text-xs font-bold cursor-pointer"
                     title="水平翻轉 (快捷鍵 F)"
                   >
-                    <FlipHorizontal2 size={14} />
+                    <FlipHorizontal2 size={15} />
                     <span>水平翻轉 (F)</span>
                   </button>
                   <button
                     type="button"
                     disabled={!selectedTile}
                     onClick={handleFlipY}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 disabled:opacity-40 text-amber-900 text-xs font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-2 sm:py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 active:scale-95 disabled:opacity-40 text-amber-900 text-xs font-bold cursor-pointer"
                     title="垂直翻轉 (快捷鍵 Shift+F)"
                   >
-                    <FlipVertical2 size={14} />
+                    <FlipVertical2 size={15} />
                     <span>垂直翻轉</span>
                   </button>
                   <button
                     type="button"
                     disabled={humanCanMove}
                     onClick={handlePass}
-                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
+                    className={`inline-flex items-center gap-1 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-extrabold transition-all ${
                       !humanCanMove
                         ? 'bg-rose-500 hover:bg-rose-600 text-white shadow animate-pulse cursor-pointer'
                         : 'bg-stone-100 text-stone-400 cursor-not-allowed'
@@ -649,7 +651,7 @@ export function App() {
                         : '無牌可出！點擊跳過回合並領取 1×1 貓草小花圃'
                     }
                   >
-                    <SkipForward size={14} />
+                    <SkipForward size={15} />
                     <span>無牌跳過 (+1×1 綠化)</span>
                   </button>
                 </div>
