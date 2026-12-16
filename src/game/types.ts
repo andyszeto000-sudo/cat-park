@@ -1,0 +1,206 @@
+export type Coord = [number, number]; // [x, y]
+
+export type TileCategory = 'green' | 'house' | 'enclosure';
+
+// 4 Cat Park Families (matching Bärenpark's 4 bear types for future Achievements!)
+export type CatFamilyId = 'royal' | 'oriental' | 'forest' | 'exotic';
+
+export interface CatFamilyMeta {
+  id: CatFamilyId;
+  name: string;
+  shortName: string;
+  badgeEmoji: string;
+  color: string;
+  lightBg: string;
+  borderColor: string;
+}
+
+export type BoardIconType =
+  | 'scratching_post' // 手推車 -> 貓抓板 (Green)
+  | 'litter_box' // 水泥車 -> 貓砂盆 (House or Green)
+  | 'catnip_pot' // 挖土機 -> 貓薄荷盆栽 (Enclosure, House, or Green)
+  | 'construction_fence' // 工程隊 -> 施工圍欄 (New 4x4 Park Area)
+  | 'pit'; // 坑洞 -> 黃金招財貓雕像
+
+export interface TileDefinition {
+  id: string;
+  name: string;
+  catBreed: string;
+  description: string;
+  category: TileCategory;
+  family?: CatFamilyId; // Defined for all Tier 2 Houses & Tier 3 Enclosures
+  cells: Coord[]; // Normalized cells starting at (0,0)
+  basePoints?: number; // For enclosures (unique tiles)
+  accentColor: string;
+  bgColor: string;
+}
+
+export interface TileInstance {
+  instanceId: string;
+  defId: string;
+  points: number;
+}
+
+export interface ParkAreaTemplate {
+  id: string;
+  name: string;
+  isStarting: boolean;
+  // 4x4 grid indexed by [y][x] where y=0 is top, y=3 is bottom (entrance edge for starting boards)
+  cells: (BoardIconType | null)[][];
+}
+
+export interface PlacedParkArea {
+  templateId: string;
+  bx: number; // Macro board X coordinate (starting board at bx=0, by=0)
+  by: number; // Macro board Y coordinate (must be <= 0, never below starting board)
+  statuePoints: number | null; // Awarded Golden Maneki-neko Statue points when all 15 non-pit cells are filled
+}
+
+export interface PlacedTile {
+  instanceId: string;
+  defId: string;
+  points: number;
+  cells: Coord[]; // Transformed local cells (normalized to minX=0, minY=0)
+  anchorX: number; // Global cell X (board bx*4 + lx)
+  anchorY: number; // Global cell Y (board by*4 + ly)
+  rotation: number; // 0, 1, 2, 3 (x90 deg clockwise)
+  flippedX: boolean;
+  flippedY: boolean;
+}
+
+export type AchievementRuleType =
+  | 'family_count' // 特定貓咪派系達 3 座（貓舍+生態區）
+  | 'house_count' // 建造至少 4 座二級中型貓舍
+  | 'adjacent_enclosures' // 3 座三級大型生態區彼此相鄰連成一片
+  | 'sakura_straight_line' // 3 張櫻花散步小徑（1x3）首尾相接連成一直線
+  | 'adjacent_tile_def' // 3 張指定綠化板塊彼此相鄰連成一片（噴泉／木棧道）
+  | 'tile_on_distinct_boards'; // 3 塊不同 4x4 土地上各有至少 1 張指定板塊（貓草小花圃）
+
+export interface AchievementDefinition {
+  id: string;
+  name: string;
+  description: string;
+  emoji: string;
+  ruleType: AchievementRuleType;
+  targetFamily?: CatFamilyId;
+  targetDefId?: string;
+  targetCount: number;
+  points2P: number[];
+  points34P: number[];
+  accentColor: string;
+  bgColor: string;
+}
+
+export interface ActiveAchievement {
+  defId: string;
+  remainingPoints: number[]; // Descending stack (index 0 = next highest award)
+  claimedBy: { playerId: string; playerName: string; points: number }[];
+}
+
+export interface ClaimedAchievement {
+  defId: string;
+  points: number;
+}
+export type PendingReward =
+  | { type: 'tile'; maxTier: TileCategory; sourceIcon: BoardIconType }
+  | { type: 'expansion'; sourceIcon: 'construction_fence' };
+
+export interface PlayerConfig {
+  id: string;
+  name: string;
+  isAI: boolean;
+  avatarColor: string;
+  catEmoji: string;
+}
+
+export interface PlayerState extends PlayerConfig {
+  boards: PlacedParkArea[];
+  placedTiles: PlacedTile[];
+  hand: TileInstance[];
+  statues: number[];
+  achievements: ClaimedAchievement[];
+}
+
+export interface SupplyState {
+  green: Record<string, number>; // defId -> remaining count
+  houses: Record<string, number[]>; // defId -> descending stack of point values (index 0 is top / highest)
+  enclosures: Record<string, boolean>; // defId -> true if still available
+  statues: number[]; // descending stack of Golden Maneki-neko Statue values (index 0 is highest)
+  expansionPiles: [ParkAreaTemplate[], ParkAreaTemplate[]]; // two face-up piles of 6
+}
+
+export interface TurnLogEntry {
+  id: number;
+  turn: number;
+  playerId: string;
+  playerName: string;
+  message: string;
+}
+
+export type GamePhase = 'setup' | 'playing' | 'finished';
+
+export interface GameState {
+  phase: GamePhase;
+  playerCount: 2 | 3 | 4;
+  players: PlayerState[];
+  currentPlayerIndex: number;
+  turnNumber: number;
+  supply: SupplyState;
+  achievementsEnabled: boolean;
+  activeAchievements: ActiveAchievement[];
+  pendingRewards: PendingReward[];
+  endgameTriggeredBy: number | null; // Player index who first filled 4 boards
+  remainingFinalTurns: number; // Number of other players who still get 1 final turn
+  consecutivePasses: number; // Anti-deadlock counter when all players cannot move
+  logs: TurnLogEntry[];
+  nextInstanceSeq: number;
+}
+
+export interface ScoreBreakdown {
+  houses: number;
+  enclosures: number;
+  statues: number;
+  achievements: number;
+  total: number;
+  handTiebreaker: number;
+  filledCells: number;
+  totalCells: number;
+  completedBoards: number;
+}
+
+export interface PlacementValidation {
+  valid: boolean;
+  reason?: string;
+  coveredIcons: { icon: BoardIconType; gx: number; gy: number }[];
+  worldCells: Coord[];
+}
+
+export type GameAction =
+  | {
+      type: 'PLACE_TILE';
+      playerId: string;
+      instanceId: string;
+      cells: Coord[];
+      anchorX: number;
+      anchorY: number;
+      rotation: number;
+      flippedX: boolean;
+      flippedY: boolean;
+    }
+  | {
+      type: 'CLAIM_TILE_REWARD';
+      playerId: string;
+      defId: string;
+    }
+  | {
+      type: 'CLAIM_EXPANSION';
+      playerId: string;
+      pileIndex: 0 | 1;
+      bx: number;
+      by: number;
+    }
+  | {
+      type: 'PASS_TURN';
+      playerId: string;
+      greenDefId?: string;
+    };
