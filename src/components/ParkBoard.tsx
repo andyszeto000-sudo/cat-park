@@ -47,31 +47,42 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
   zoomedOut = false,
 }) => {
   const [hoverCell, setHoverCell] = useState<Coord | null>(null);
-  // Touch/iPad pinned preview anchor (two-step placement + finger drag + nudge pad)
+  // Auto-detect phone / iPad / touch screen -> ALWAYS require explicit "確認放置" button!
+  const [requireConfirm, setRequireConfirm] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.matchMedia?.('(pointer: coarse)').matches ||
+      'ontouchstart' in window ||
+      navigator.maxTouchPoints > 0 ||
+      window.innerWidth < 1024
+    );
+  });
+
+  // Pinned preview anchor (two-step placement + finger drag + nudge pad)
   const [pinnedAnchor, setPinnedAnchor] = useState<Coord | null>(null);
   const [confirmReady, setConfirmReady] = useState<boolean>(false);
   const isTouchDraggingRef = useRef<boolean>(false);
-  const lastPointerTypeRef = useRef<string>('mouse');
+  const lastPointerTypeRef = useRef<string>(requireConfirm ? 'touch' : 'mouse');
 
   const [containerWidth, setContainerWidth] = useState<number>(680);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
 
-  // Clear touch preview whenever selected tile changes or interactive mode ends
+  // Clear preview whenever selected tile changes or interactive mode ends
   useEffect(() => {
     setPinnedAnchor(null);
     setHoverCell(null);
     setConfirmReady(false);
   }, [selectedTile?.instanceId, isInteractive, expansionMode]);
 
-  // Brief 350ms anti-misclick guard whenever touch preview locks or moves
+  // 450ms anti-misclick guard whenever preview locks or moves
   useEffect(() => {
     if (!pinnedAnchor) {
       setConfirmReady(false);
       return;
     }
     setConfirmReady(false);
-    const timer = window.setTimeout(() => setConfirmReady(true), 350);
+    const timer = window.setTimeout(() => setConfirmReady(true), 450);
     return () => window.clearTimeout(timer);
   }, [pinnedAnchor?.[0], pinnedAnchor?.[1]]);
 
@@ -208,6 +219,10 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
     const { width, height } = getBoundingBox(transformedCells);
     const ax = cell[0] - Math.floor((width - 1) / 2);
     const ay = cell[1] - Math.floor((height - 1) / 2);
+    if (requireConfirm) {
+      setPinnedAnchor([ax, ay]);
+      return;
+    }
     const check = validatePlacement(player, transformedCells, ax, ay);
     if (check.valid) {
       onPlaceTile(ax, ay);
@@ -230,14 +245,18 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
 
   const handlePointerDown = (e: React.PointerEvent) => {
     lastPointerTypeRef.current = e.pointerType;
-    if (e.pointerType === 'mouse') return; // Desktop mouse handled by hover + click
+    if (e.pointerType !== 'mouse' && !requireConfirm) {
+      // Auto-enable confirm mode the moment any touch/pen input is detected
+      setRequireConfirm(true);
+    }
+    if (!requireConfirm && e.pointerType === 'mouse') return;
     if (!isInteractive || !selectedTile || expansionMode) return;
 
     const anchor = getAnchorForClientXY(e.clientX, e.clientY, false);
     if (!anchor) return;
 
-    // On touch devices, tapping or dragging the board ONLY moves/previews — never auto-places!
-    // Players must explicitly tap the green "確認放置" button below the board.
+    // NEVER auto-place on board tap/drag when in confirm mode!
+    // Player MUST explicitly press the green "確認放置" button below the board.
     isTouchDraggingRef.current = true;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -248,25 +267,29 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (e.pointerType === 'mouse' || !isTouchDraggingRef.current) return;
+    if (!isTouchDraggingRef.current) return;
     if (!isInteractive || !selectedTile || expansionMode) return;
-    const anchor = getAnchorForClientXY(e.clientX, e.clientY, true);
+    const anchor = getAnchorForClientXY(e.clientX, e.clientY, e.pointerType !== 'mouse');
     if (anchor && (!pinnedAnchor || anchor[0] !== pinnedAnchor[0] || anchor[1] !== pinnedAnchor[1])) {
       setPinnedAnchor(anchor);
     }
   };
 
-  const handlePointerUp = (e: React.PointerEvent) => {
-    if (e.pointerType === 'mouse') return;
+  const handlePointerUp = () => {
     isTouchDraggingRef.current = false;
   };
 
   const handleBoardClick = (e: React.MouseEvent) => {
-    // Touch/pen uses two-step preview + confirm (handled by pointer events & confirm bar)
-    if (lastPointerTypeRef.current !== 'mouse') return;
     if (!isInteractive || !selectedTile || expansionMode) return;
     const anchor = getAnchorForClientXY(e.clientX, e.clientY, false);
     if (!anchor) return;
+
+    // On phones, iPads, or whenever confirm mode is active: NEVER place on board click!
+    if (requireConfirm || lastPointerTypeRef.current !== 'mouse') {
+      setPinnedAnchor(anchor);
+      return;
+    }
+
     const check = validatePlacement(player, transformedCells, anchor[0], anchor[1]);
     if (check.valid) {
       onPlaceTile(anchor[0], anchor[1]);
@@ -287,8 +310,9 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
 
   return (
     <div ref={wrapperRef} className="w-full flex flex-col items-center">
-      {/* Hover Feedback Banner */}
-      <div className="mb-2 min-h-[28px] flex items-center justify-center">
+      {/* Hover Feedback & Confirm Mode Toggle Banner */}
+      <div className="mb-2 min-h-[28px] w-full flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex-1 flex items-center justify-center">
         {expansionMode && isInteractive ? (
           <div className="px-3 py-1 rounded-full bg-amber-100 border border-amber-400 text-amber-900 text-xs font-bold flex items-center gap-1.5 animate-pulse">
             <span>🗺️</span>
@@ -322,6 +346,24 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
           <div className="text-xs text-stone-500">
             {player.boards.length}/4 塊土地 · 已放置 {player.placedTiles.length} 座設施
           </div>
+        )}
+        </div>
+        {isInteractive && !expansionMode && (
+          <button
+            type="button"
+            onClick={() => {
+              setRequireConfirm((v) => !v);
+              setPinnedAnchor(null);
+            }}
+            className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-extrabold border transition-colors cursor-pointer ${
+              requireConfirm
+                ? 'bg-emerald-100 text-emerald-900 border-emerald-400'
+                : 'bg-stone-100 text-stone-600 border-stone-300'
+            }`}
+            title="開啟時：點擊棋盤只會預覽，必須按「確認放置」按鈕才真正放下"
+          >
+            {requireConfirm ? '🛡️ 確認才放：開' : '🖱️ 點擊即放'}
+          </button>
         )}
       </div>
 
