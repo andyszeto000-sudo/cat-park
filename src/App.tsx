@@ -62,6 +62,9 @@ export function App() {
   // Zoom Out / Overview toggle to see all boards & expansion slots at once
   const [isZoomedOut, setIsZoomedOut] = useState<boolean>(false);
 
+  // Allow dismissing GameOverModal to admire finished parks before restarting
+  const [showGameOverModal, setShowGameOverModal] = useState<boolean>(true);
+
   // Subscribe to live online room updates
   useEffect(() => {
     const unsub = socketClient.onRoomUpdate((snapshot) => {
@@ -124,6 +127,13 @@ export function App() {
       (!isOnlineMode || currentPlayer.id === myOnlinePlayerId)
   );
   const activeReward = gameState?.pendingRewards[0] ?? null;
+
+  // Automatically open GameOverModal when a match transitions into 'finished'
+  useEffect(() => {
+    if (gameState?.phase === 'finished') {
+      setShowGameOverModal(true);
+    }
+  }, [gameState?.phase]);
 
   // Auto-switch view to own park when your turn begins
   useEffect(() => {
@@ -506,6 +516,41 @@ export function App() {
       <main className="flex-1 max-w-[1440px] w-full mx-auto p-4 grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         {/* Left/Center Column: Active Park Board + Player Hand + Controls */}
         <section className="xl:col-span-7 flex flex-col gap-4">
+          {/* Post-Game Park Appreciation Banner (when modal is dismissed) */}
+          {gameState.phase === 'finished' && !showGameOverModal && (
+            <div className="bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-2xl px-4 py-3 shadow-md flex items-center justify-between gap-3 flex-wrap">
+              <div className="text-sm font-extrabold">
+                🏆 遊戲已結束 — 公園鑑賞模式！可點上方玩家分頁與「縮小全覽」欣賞所有完成作品
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowGameOverModal(true)}
+                  className="px-3 py-1.5 rounded-xl bg-white text-emerald-800 text-xs font-black shadow-xs cursor-pointer"
+                >
+                  📊 查看結算排行榜
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onlineRoom) {
+                      if (onlineRoom.hostClientId === socketClient.clientId) {
+                        socketClient.returnToLobby();
+                      } else {
+                        handleLeaveOnlineRoom();
+                      }
+                    } else if (lastConfigs) {
+                      handleStartLocalGame(lastConfigs, lastAchievementsEnabled);
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black shadow-xs cursor-pointer"
+                >
+                  🔄 再玩一局
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Active Reward Alert Bar */}
           {isHumanTurn && activeReward && (
             <div className="bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-2xl px-4 py-3 shadow-md flex items-center justify-between gap-3">
@@ -773,9 +818,10 @@ export function App() {
       </main>
 
       {/* Victory & Score Breakdown Modal */}
-      {gameState.phase === 'finished' && (
+      {gameState.phase === 'finished' && showGameOverModal && (
         <GameOverModal
           state={gameState}
+          onInspectBoard={() => setShowGameOverModal(false)}
           onRestart={() => {
             if (onlineRoom) {
               if (onlineRoom.hostClientId === socketClient.clientId) {

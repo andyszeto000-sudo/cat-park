@@ -5,12 +5,14 @@ import { ManekiNekoStatueSVG } from './CatIllustrations';
 
 interface GameOverModalProps {
   state: GameState;
+  onInspectBoard: () => void;
   onRestart: () => void;
   onBackToSetup: () => void;
 }
 
 export const GameOverModal: React.FC<GameOverModalProps> = ({
   state,
+  onInspectBoard,
   onRestart,
   onBackToSetup,
 }) => {
@@ -85,21 +87,30 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             同分平手決勝：未放置手牌總分較高者勝
           </div>
 
-          <div className="mt-5 flex gap-3">
+          <div className="mt-5 flex flex-col gap-2.5">
             <button
               type="button"
-              onClick={onRestart}
-              className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm shadow cursor-pointer"
+              onClick={onInspectBoard}
+              className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm shadow cursor-pointer"
             >
-              🔄 再玩一局
+              👀 欣賞完成的貓貓公園（可切換查看每位玩家）
             </button>
-            <button
-              type="button"
-              onClick={onBackToSetup}
-              className="flex-1 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-sm cursor-pointer"
-            >
-              ⚙️ 返回大廳設定
-            </button>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={onRestart}
+                className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm shadow cursor-pointer"
+              >
+                🔄 再玩一局
+              </button>
+              <button
+                type="button"
+                onClick={onBackToSetup}
+                className="flex-1 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-sm cursor-pointer"
+              >
+                ⚙️ 返回大廳設定
+              </button>
+            </div>
           </div>
         </div>
       </div>
