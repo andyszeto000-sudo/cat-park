@@ -110,7 +110,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             <div className="text-center md:text-left">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/80 border border-amber-300 text-amber-900 text-xs font-bold mb-2">
                 <span>🐾</span>
-                <span>100% 還原《熊熊公園 / Bärenpark》原版規則</span>
+                <span>治癒系貓咪板塊拼接桌遊 · 支援單機 AI 與線上開房</span>
               </div>
               <h1 className="text-3xl sm:text-4xl font-black text-[#3E2718] tracking-tight">
                 貓貓公園 <span className="text-amber-600 font-extrabold">Cat Park</span>
@@ -260,7 +260,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               <>
             <div>
               <label className="text-xs font-extrabold text-[#5C3A21] uppercase tracking-wider">
-                選擇遊玩人數（嚴格對應原版 2 / 3 / 4 人板塊與雕像配置）
+                選擇遊玩人數（依 2 / 3 / 4 人自動配置板塊與招財貓雕像）
               </label>
               <div className="grid grid-cols-3 gap-2.5 mt-2">
                 {([2, 3, 4] as const).map((cnt) => (
@@ -330,7 +330,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                 <span className="text-xl">🏆</span>
                 <div>
                   <div className="text-xs font-black text-amber-950">
-                    啟用進階成就系統（原版 Experienced 模式）
+                    啟用進階成就系統（每局隨機 3 張）
                   </div>
                   <div className="text-[10px] text-amber-800/80">
                     每局隨機抽出 3 張成就卡，先達成條件者可搶先獲得高分徽章！

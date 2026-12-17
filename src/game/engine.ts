@@ -47,7 +47,7 @@ export interface GameInitOptions {
 }
 
 function pickInitialAchievements(playerCount: 2 | 3 | 4): ActiveAchievement[] {
-  // Official Bärenpark rule: randomly select 3 of the 10 achievement types
+  // Randomly select 3 of the 10 achievement types
   const chosenDefs = shuffle(ACHIEVEMENT_CATALOG).slice(0, 3);
 
   return chosenDefs.map((def) => ({
@@ -79,7 +79,7 @@ export function createInitialGameState(
     shuffledExpansions.slice(6, 12),
   ];
 
-  // Official Bärenpark starting handicap tiles:
+  // Starting turn-order handicap tiles:
   // 1st player: 1x1 (green_catgrass)
   // 2nd player: 1x2 (green_boardwalk)
   // 3rd player: in 3P -> 1x3 (green_sakura), in 4P -> 1x2 (green_boardwalk)

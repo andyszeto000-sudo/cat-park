@@ -2,7 +2,7 @@ export type Coord = [number, number]; // [x, y]
 
 export type TileCategory = 'green' | 'house' | 'enclosure';
 
-// 4 Cat Park Families (matching Bärenpark's 4 bear types for future Achievements!)
+// 4 Cat Park Families (used for Cat Park Achievements)
 export type CatFamilyId = 'royal' | 'oriental' | 'forest' | 'exotic';
 
 export interface CatFamilyMeta {

@@ -8,7 +8,7 @@ import {
 } from './types';
 
 // ============================================================
-// 4 CAT FAMILIES (對應《熊熊公園》4 大熊種分類，為成就系統預留)
+// 4 CAT FAMILIES (4 大貓咪派系分類，供成就系統使用)
 // ============================================================
 export const CAT_FAMILIES: Record<CatFamilyId, CatFamilyMeta> = {
   royal: {
@@ -356,7 +356,7 @@ export const TILE_MAP: Record<string, TileDefinition> = Object.fromEntries(
 );
 
 // ============================================================
-// OFFICIAL BÄRENPARK COUNTS BY PLAYER COUNT
+// SUPPLY COUNTS BY PLAYER COUNT
 // ============================================================
 export function getGreenCounts(playerCount: 2 | 3 | 4): Record<string, number> {
   const threeCellCount = playerCount * 4; // 8 / 12 / 16
@@ -619,10 +619,10 @@ export const ICON_META: Record<
 };
 
 // ============================================================
-// ACHIEVEMENT CARDS (100% 還原《熊熊公園》原版全部 10 種成就 × 3 枚 = 30 枚)
+// ACHIEVEMENT CARDS (全部 10 種貓貓公園成就 × 3 枚 = 30 枚)
 // ============================================================
 export const ACHIEVEMENT_CATALOG: AchievementDefinition[] = [
-  // 1~4: 四大貓咪派系各 3 座（原版 4 大熊類各 3 座）
+  // 1~4: 四大貓咪派系各 3 座
   {
     id: 'ach_royal',
     name: '皇家莊園鑑賞家',
@@ -675,7 +675,7 @@ export const ACHIEVEMENT_CATALOG: AchievementDefinition[] = [
     accentColor: '#D97706',
     bgColor: '#FFFBEB',
   },
-  // 5: 原版 4 座動物之家
+  // 5: 4 座二級中型貓舍
   {
     id: 'ach_houses',
     name: '貓舍建築大師',
@@ -688,7 +688,7 @@ export const ACHIEVEMENT_CATALOG: AchievementDefinition[] = [
     accentColor: '#0284C7',
     bgColor: '#F0F9FF',
   },
-  // 6: 原版 3 座相鄰大型生態區
+  // 6: 3 座相鄰三級大型生態區
   {
     id: 'ach_adjacent_enclosures',
     name: '生態奇景連城',
@@ -701,7 +701,7 @@ export const ACHIEVEMENT_CATALOG: AchievementDefinition[] = [
     accentColor: '#EA580C',
     bgColor: '#FFF7ED',
   },
-  // 7: 原版 3 條美食街連成一直線 -> 3 張《櫻花散步小徑》連成一直線
+  // 7: 3 張《櫻花散步小徑》連成一直線
   {
     id: 'ach_sakura_line',
     name: '櫻花連綿大道',
@@ -715,7 +715,7 @@ export const ACHIEVEMENT_CATALOG: AchievementDefinition[] = [
     accentColor: '#EC4899',
     bgColor: '#FDF2F8',
   },
-  // 8: 原版 3 座相鄰河流 -> 3 張《轉角噴泉飲水機》彼此相鄰連成一片
+  // 8: 3 張《轉角噴泉飲水機》彼此相鄰連成一片
   {
     id: 'ach_fountain_cluster',
     name: '噴泉水系聚落',
@@ -729,7 +729,7 @@ export const ACHIEVEMENT_CATALOG: AchievementDefinition[] = [
     accentColor: '#0EA5E9',
     bgColor: '#F0F9FF',
   },
-  // 9: 原版 3 座相鄰遊樂場 -> 3 張《陽光木棧道》彼此相鄰連成一片
+  // 9: 3 張《陽光木棧道》彼此相鄰連成一片
   {
     id: 'ach_boardwalk_cluster',
     name: '陽光木棧廣場',
@@ -743,7 +743,7 @@ export const ACHIEVEMENT_CATALOG: AchievementDefinition[] = [
     accentColor: '#65A30D',
     bgColor: '#F7FEE7',
   },
-  // 10: 原版 3 塊不同園區各有廁所 -> 3 塊不同 4×4 土地各有至少 1 張《貓草小花圃》
+  // 10: 3 塊不同 4×4 土地各有至少 1 張《貓草小花圃》
   {
     id: 'ach_catgrass_parks',
     name: '處處有貓草',
