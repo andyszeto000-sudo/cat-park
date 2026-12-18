@@ -12,6 +12,7 @@ export interface RoomSnapshot {
   hostClientId: string;
   maxPlayers: 2 | 3 | 4;
   achievementsEnabled: boolean;
+  extensionEnabled: boolean;
   status: 'lobby' | 'playing';
   seats: RoomSeat[];
   gameState: GameState | null;
@@ -97,6 +98,7 @@ export class CatParkSocketClient {
     playerName: string;
     maxPlayers: 2 | 3 | 4;
     achievementsEnabled: boolean;
+    extensionEnabled: boolean;
   }): Promise<{ room: RoomSnapshot; playerId: string }> {
     await this.connect();
     return new Promise((resolve, reject) => {
@@ -144,6 +146,10 @@ export class CatParkSocketClient {
 
   toggleAchievements(enabled: boolean): void {
     this.socket?.emit('room:toggle_achievements', { enabled });
+  }
+
+  toggleExtension(enabled: boolean): void {
+    this.socket?.emit('room:toggle_extension', { enabled });
   }
 
   startGame(): Promise<void> {

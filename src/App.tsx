@@ -14,6 +14,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import {
+  chooseAIBigCatExchange,
   chooseAIExpansion,
   chooseAIPlacement,
   chooseAITileReward,
@@ -22,6 +23,7 @@ import { CAT_FAMILIES, ICON_META, TILE_MAP } from './game/catalog';
 import {
   applyClaimExpansion,
   applyClaimTileReward,
+  applyExchangeBigCat,
   applyPassTurn,
   applyPlaceTile,
   calculateScore,
@@ -45,6 +47,7 @@ function CatParkApp() {
   const [showRulebook, setShowRulebook] = useState<boolean>(false);
   const [lastConfigs, setLastConfigs] = useState<PlayerConfig[] | null>(null);
   const [lastAchievementsEnabled, setLastAchievementsEnabled] = useState<boolean>(true);
+  const [lastExtensionEnabled, setLastExtensionEnabled] = useState<boolean>(false);
   const [localGameState, setLocalGameState] = useState<GameState | null>(null);
 
   // Online multiplayer room state
@@ -85,10 +88,15 @@ function CatParkApp() {
       : null
     : localGameState;
 
-  const handleStartLocalGame = (configs: PlayerConfig[], achievementsEnabled = true) => {
+  const handleStartLocalGame = (
+    configs: PlayerConfig[],
+    achievementsEnabled = true,
+    extensionEnabled = false
+  ) => {
     setLastConfigs(configs);
     setLastAchievementsEnabled(achievementsEnabled);
-    const initial = createInitialGameState(configs, { achievementsEnabled });
+    setLastExtensionEnabled(extensionEnabled);
+    const initial = createInitialGameState(configs, { achievementsEnabled, extensionEnabled });
     setLocalGameState(initial);
     setViewedPlayerIndex(0);
     setSelectedTileId(initial.players[0].hand[0]?.instanceId ?? null);
@@ -101,6 +109,7 @@ function CatParkApp() {
     playerName: string;
     maxPlayers: 2 | 3 | 4;
     achievementsEnabled: boolean;
+    extensionEnabled: boolean;
   }) => {
     const { room, playerId } = await socketClient.createRoom(opts);
     setOnlineRoom(room);
@@ -244,11 +253,23 @@ function CatParkApp() {
           return prev;
         }
 
-        // 2. Place best tile or pass
-        const move = chooseAIPlacement(prev);
+        // 2. Extension Pack: AI may exchange 1 Green + 1 House for a Big Cat before placing
+        let working = prev;
+        const exchange = chooseAIBigCatExchange(working);
+        if (exchange) {
+          working = applyExchangeBigCat(
+            working,
+            exchange.bigCatDefId,
+            exchange.greenInstanceId,
+            exchange.houseInstanceId
+          );
+        }
+
+        // 3. Place best tile or pass
+        const move = chooseAIPlacement(working);
         if (move) {
           return applyPlaceTile(
-            prev,
+            working,
             move.instanceId,
             move.cells,
             move.anchorX,
@@ -258,7 +279,7 @@ function CatParkApp() {
             move.flippedY
           );
         }
-        return applyPassTurn(prev, 'green_catgrass');
+        return applyPassTurn(working, 'green_catgrass');
       });
     }, 620);
 
@@ -290,6 +311,7 @@ function CatParkApp() {
         onAddAI={() => socketClient.addAI()}
         onRemoveSeat={(seatId) => socketClient.removeSeat(seatId)}
         onToggleAchievements={(enabled) => socketClient.toggleAchievements(enabled)}
+        onToggleExtension={(enabled) => socketClient.toggleExtension(enabled)}
         onStartGame={() => socketClient.startGame()}
         onLeaveRoom={handleLeaveOnlineRoom}
       />
@@ -389,6 +411,41 @@ function CatParkApp() {
     }
   };
 
+  // Extension Pack: Check if current human can exchange 1 Green + 1 House for a 7-cell Big Cat
+  const canExchangeBigCat = Boolean(
+    isHumanTurn &&
+      gameState.extensionEnabled &&
+      gameState.pendingRewards.length === 0 &&
+      currentPlayer.hand.some((t) => TILE_MAP[t.defId].category === 'green') &&
+      currentPlayer.hand.some((t) => TILE_MAP[t.defId].category === 'house')
+  );
+
+  const handleExchangeBigCat = (bigCatDefId: string) => {
+    if (!canExchangeBigCat) return;
+    const greenTile = currentPlayer.hand.find((t) => TILE_MAP[t.defId].category === 'green');
+    // Automatically pick the lowest-point Animal House in hand so players keep their highest-value houses
+    const houseTile = [...currentPlayer.hand]
+      .filter((t) => TILE_MAP[t.defId].category === 'house')
+      .sort((a, b) => a.points - b.points)[0];
+    if (!greenTile || !houseTile) return;
+
+    if (isOnlineMode) {
+      socketClient.sendAction({
+        type: 'EXCHANGE_BIG_CAT',
+        playerId: currentPlayer.id,
+        bigCatDefId,
+        greenInstanceId: greenTile.instanceId,
+        houseInstanceId: houseTile.instanceId,
+      });
+    } else {
+      setLocalGameState((prev) =>
+        prev
+          ? applyExchangeBigCat(prev, bigCatDefId, greenTile.instanceId, houseTile.instanceId)
+          : prev
+      );
+    }
+  };
+
   const handleCopyOnlineLink = async () => {
     if (!onlineRoom) return;
     const url = `${window.location.origin}/?room=${onlineRoom.roomId}`;
@@ -465,7 +522,7 @@ function CatParkApp() {
                     </div>
                     <div className="text-[10px] text-stone-500">
                       <strong className="text-amber-800">{sc.total} 分</strong> · 土地{' '}
-                      {p.boards.length}/4 · 手牌 {p.hand.length}
+                      {p.boards.length}/{gameState.maxBoardsPerPlayer} · 手牌 {p.hand.length}
                     </div>
                   </div>
                 </button>
@@ -509,7 +566,12 @@ function CatParkApp() {
                 <button
                   type="button"
                   onClick={() =>
-                    lastConfigs && handleStartLocalGame(lastConfigs, lastAchievementsEnabled)
+                    lastConfigs &&
+                    handleStartLocalGame(
+                      lastConfigs,
+                      lastAchievementsEnabled,
+                      lastExtensionEnabled
+                    )
                   }
                   className="p-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 transition-colors cursor-pointer"
                   title="重新開局"
@@ -558,7 +620,11 @@ function CatParkApp() {
                         handleLeaveOnlineRoom();
                       }
                     } else if (lastConfigs) {
-                      handleStartLocalGame(lastConfigs, lastAchievementsEnabled);
+                      handleStartLocalGame(
+                        lastConfigs,
+                        lastAchievementsEnabled,
+                        lastExtensionEnabled
+                      );
                     }
                   }}
                   className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black shadow-xs cursor-pointer"
@@ -637,6 +703,8 @@ function CatParkApp() {
                     <>
                       <span>貓舍 {sc.houses}</span>
                       <span>生態區 {sc.enclosures}</span>
+                      {gameState.extensionEnabled && <span>大貓 {sc.bigCats}</span>}
+                      {gameState.extensionEnabled && <span>單軌 {sc.monorail}</span>}
                       <span>雕像 {sc.statues}</span>
                       {gameState.achievementsEnabled && <span>成就 {sc.achievements}</span>}
                       <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-black">
@@ -668,6 +736,7 @@ function CatParkApp() {
                 onFlipTileX={handleFlipX}
                 cellSize={viewedPlayer.boards.length >= 3 ? 48 : 56}
                 zoomedOut={isZoomedOut}
+                maxBoards={gameState.maxBoardsPerPlayer}
               />
             </div>
           </div>
@@ -849,8 +918,11 @@ function CatParkApp() {
             viewedPlayer={viewedPlayer}
             pendingRewards={gameState.pendingRewards}
             isHumanTurn={isHumanTurn}
+            extensionEnabled={gameState.extensionEnabled}
+            canExchangeBigCat={canExchangeBigCat}
             selectedExpansionPile={selectedExpansionPile}
             onClaimTile={handleClaimTile}
+            onExchangeBigCat={handleExchangeBigCat}
             onSelectExpansionPile={setSelectedExpansionPile}
           />
         </aside>
@@ -872,7 +944,7 @@ function CatParkApp() {
                 handleLeaveOnlineRoom();
               }
             } else if (lastConfigs) {
-              handleStartLocalGame(lastConfigs, lastAchievementsEnabled);
+              handleStartLocalGame(lastConfigs, lastAchievementsEnabled, lastExtensionEnabled);
             }
           }}
           onBackToSetup={() => {

@@ -32,6 +32,7 @@ interface ParkBoardProps {
   onFlipTileX?: () => void;
   cellSize?: number;
   zoomedOut?: boolean;
+  maxBoards?: number;
 }
 
 export const ParkBoard: React.FC<ParkBoardProps> = ({
@@ -46,6 +47,7 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
   onFlipTileX,
   cellSize = 54,
   zoomedOut = false,
+  maxBoards = 4,
 }) => {
   const [hoverCell, setHoverCell] = useState<Coord | null>(null);
   // Auto-detect phone / iPad / touch screen -> ALWAYS require explicit "確認放置" button!
@@ -101,8 +103,8 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
   }, []);
 
   const validExpansionSlots = useMemo(
-    () => (expansionMode && isInteractive ? getValidExpansionSlots(player) : []),
-    [expansionMode, isInteractive, player]
+    () => (expansionMode && isInteractive ? getValidExpansionSlots(player, maxBoards) : []),
+    [expansionMode, isInteractive, player, maxBoards]
   );
 
   // Compute macro-grid bounds including existing boards AND expansion slots
@@ -318,7 +320,7 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
         {expansionMode && isInteractive ? (
           <div className="px-3 py-1 rounded-full bg-amber-100 border border-amber-400 text-amber-900 text-xs font-bold flex items-center gap-1.5 animate-pulse">
             <span>🗺️</span>
-            <span>請點擊下方虛線空格，可自由向上及左右擴建新 4×4 土地（最多 4 塊，不可往入口下方延伸）</span>
+            <span>請點擊下方虛線空格，可自由向上及左右擴建新 4×4 土地（最多 {maxBoards} 塊，不可往入口下方延伸）</span>
           </div>
         ) : validation && selectedTile ? (
           validation.valid ? (
@@ -346,7 +348,7 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
           </div>
         ) : (
           <div className="text-xs text-stone-500">
-            {player.boards.length}/4 塊土地 · 已放置 {player.placedTiles.length} 座設施
+            {player.boards.length}/{maxBoards} 塊土地 · 已放置 {player.placedTiles.length} 座設施
           </div>
         )}
         </div>
@@ -528,6 +530,87 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
             </div>
           );
         })}
+
+        {/* 2b. Extension Pack: Elevated Monorail Towers & Cars Overlay */}
+        {(player.monorailTowers.length > 0 || player.monorailCars.length > 0) && (
+          <svg
+            width={totalCols * effectiveCellSize}
+            height={totalRows * effectiveCellSize}
+            className="absolute inset-0 pointer-events-none z-20 overflow-visible"
+          >
+            {/* Elevated Monorail Tracks & Cars */}
+            {player.monorailCars.map((car) => {
+              const x1 = (car.from[0] - originGx + 0.5) * effectiveCellSize;
+              const y1 = (car.from[1] - originGy + 0.5) * effectiveCellSize;
+              const x2 = (car.to[0] - originGx + 0.5) * effectiveCellSize;
+              const y2 = (car.to[1] - originGy + 0.5) * effectiveCellSize;
+              const mx = (x1 + x2) / 2;
+              const my = (y1 + y2) / 2;
+              return (
+                <g key={car.id}>
+                  <line
+                    x1={x1}
+                    y1={y1}
+                    x2={x2}
+                    y2={y2}
+                    stroke="#7C2D12"
+                    strokeWidth={Math.max(5, effectiveCellSize * 0.14)}
+                    strokeLinecap="round"
+                    opacity="0.75"
+                  />
+                  <line
+                    x1={x1}
+                    y1={y1}
+                    x2={x2}
+                    y2={y2}
+                    stroke="#FB923C"
+                    strokeWidth={Math.max(3, effectiveCellSize * 0.08)}
+                    strokeDasharray="6 4"
+                    strokeLinecap="round"
+                  />
+                  <rect
+                    x={mx - 15}
+                    y={my - 10}
+                    width={30}
+                    height={20}
+                    rx={7}
+                    fill="#EA580C"
+                    stroke="#FEF08A"
+                    strokeWidth="1.8"
+                  />
+                  <text
+                    x={mx}
+                    y={my + 4}
+                    textAnchor="middle"
+                    fontSize="10"
+                    fontWeight="900"
+                    fill="#FFFFFF"
+                    fontFamily="Fredoka, sans-serif"
+                  >
+                    🚝{car.points}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Monorail Towers */}
+            {player.monorailTowers.map(([tx, ty], idx) => {
+              const cx = (tx - originGx + 0.5) * effectiveCellSize;
+              const cy = (ty - originGy + 0.5) * effectiveCellSize;
+              return (
+                <g key={`tower-${idx}`} transform={`translate(${cx}, ${cy})`}>
+                  <circle
+                    r={Math.max(7, effectiveCellSize * 0.19)}
+                    fill="#FFF7ED"
+                    stroke="#EA580C"
+                    strokeWidth="2"
+                  />
+                  <circle r={Math.max(3, effectiveCellSize * 0.08)} fill="#EA580C" />
+                </g>
+              );
+            })}
+          </svg>
+        )}
 
         {/* 3. Render Ghost Hover Projection (Green = Valid / Red = Invalid) */}
         {isInteractive && selectedTile && !expansionMode && previewAnchor && validation && (

@@ -5,11 +5,16 @@ import { BoardIconSVG, ManekiNekoStatueSVG, TileArtSVG } from './CatIllustration
 import { ENCLOSURE_TILES, HOUSE_TILES } from '../game/catalog';
 
 interface SetupScreenProps {
-  onStartGame: (players: PlayerConfig[], achievementsEnabled: boolean) => void;
+  onStartGame: (
+    players: PlayerConfig[],
+    achievementsEnabled: boolean,
+    extensionEnabled: boolean
+  ) => void;
   onCreateOnlineRoom: (opts: {
     playerName: string;
     maxPlayers: 2 | 3 | 4;
     achievementsEnabled: boolean;
+    extensionEnabled: boolean;
   }) => Promise<void>;
   onJoinOnlineRoom: (opts: { roomId: string; playerName: string }) => Promise<void>;
   onOpenRulebook: () => void;
@@ -32,6 +37,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const [playerCount, setPlayerCount] = useState<2 | 3 | 4>(2);
   const [seats, setSeats] = useState<PlayerConfig[]>(DEFAULT_SEATS);
   const [achievementsEnabled, setAchievementsEnabled] = useState<boolean>(true);
+  const [extensionEnabled, setExtensionEnabled] = useState<boolean>(false);
 
   // Online room form state
   const [onlineName, setOnlineName] = useState<string>('橘貓園長');
@@ -58,6 +64,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
         playerName: onlineName,
         maxPlayers: onlineMaxPlayers,
         achievementsEnabled,
+        extensionEnabled,
       });
     } catch (err) {
       setOnlineError(err instanceof Error ? err.message : '建立房間失敗');
@@ -243,6 +250,15 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                       className="w-4 h-4 accent-amber-500"
                     />
                   </label>
+                  <label className="flex items-center justify-between text-xs font-bold text-orange-950 cursor-pointer">
+                    <span>🦁 啟用擴充包（7格大貓區＋高空單軌列車＋5塊土地）</span>
+                    <input
+                      type="checkbox"
+                      checked={extensionEnabled}
+                      onChange={(e) => setExtensionEnabled(e.target.checked)}
+                      className="w-4 h-4 accent-orange-500"
+                    />
+                  </label>
                   <button
                     type="button"
                     disabled={onlineBusy}
@@ -348,9 +364,32 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               />
             </label>
 
+            {/* Extension Pack Toggle (Big Cats + Monorail + 5th Park Area) */}
+            <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-orange-50/90 border border-orange-300 cursor-pointer select-none">
+              <div className="flex items-center gap-2.5">
+                <span className="text-xl">🦁</span>
+                <div>
+                  <div className="text-xs font-black text-orange-950">
+                    啟用「大貓與單軌列車」擴充包（Extension Pack）
+                  </div>
+                  <div className="text-[10px] text-orange-800/85">
+                    加入 6 座 7 格巨型大貓區、高空單軌列車、第 5 塊土地、8 分豪華貓舍與 4 張新成就！
+                  </div>
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={extensionEnabled}
+                onChange={(e) => setExtensionEnabled(e.target.checked)}
+                className="w-5 h-5 accent-orange-500 rounded cursor-pointer"
+              />
+            </label>
+
             <button
               type="button"
-              onClick={() => onStartGame(seats.slice(0, playerCount), achievementsEnabled)}
+              onClick={() =>
+                onStartGame(seats.slice(0, playerCount), achievementsEnabled, extensionEnabled)
+              }
               className="mt-1 w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-base shadow-lg hover:shadow-xl transition-all cursor-pointer active:scale-[0.99]"
             >
               🐾 開始建造貓貓公園！

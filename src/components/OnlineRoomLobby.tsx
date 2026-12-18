@@ -8,6 +8,7 @@ interface OnlineRoomLobbyProps {
   onAddAI: () => void;
   onRemoveSeat: (seatId: string) => void;
   onToggleAchievements: (enabled: boolean) => void;
+  onToggleExtension: (enabled: boolean) => void;
   onStartGame: () => Promise<void>;
   onLeaveRoom: () => void;
 }
@@ -18,6 +19,7 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
   onAddAI,
   onRemoveSeat,
   onToggleAchievements,
+  onToggleExtension,
   onStartGame,
   onLeaveRoom,
 }) => {
@@ -211,6 +213,34 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
               checked={room.achievementsEnabled}
               onChange={(e) => isHost && onToggleAchievements(e.target.checked)}
               className="w-5 h-5 accent-amber-500 rounded"
+            />
+          </label>
+
+          {/* Extension Pack Toggle */}
+          <label
+            className={`flex items-center justify-between gap-3 p-3 rounded-xl border ${
+              isHost
+                ? 'bg-orange-50/75 border-orange-300 cursor-pointer'
+                : 'bg-stone-50 border-stone-200 opacity-85 cursor-default'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="text-xl">🦁</span>
+              <div>
+                <div className="text-xs font-black text-orange-950">
+                  「大貓與單軌列車」擴充包（Extension Pack）
+                </div>
+                <div className="text-[10px] text-orange-800/80">
+                  7 格巨型大貓區＋高空單軌列車＋第 5 塊土地＋8 分豪華貓舍
+                </div>
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              disabled={!isHost}
+              checked={room.extensionEnabled}
+              onChange={(e) => isHost && onToggleExtension(e.target.checked)}
+              className="w-5 h-5 accent-orange-500 rounded"
             />
           </label>
 

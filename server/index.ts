@@ -6,11 +6,13 @@ import { Server, Socket } from 'socket.io';
 import {
   applyClaimExpansion,
   applyClaimTileReward,
+  applyExchangeBigCat,
   applyPassTurn,
   applyPlaceTile,
   createInitialGameState,
 } from '../src/game/engine';
 import {
+  chooseAIBigCatExchange,
   chooseAIExpansion,
   chooseAIPlacement,
   chooseAITileReward,
@@ -28,6 +30,7 @@ export interface RoomSnapshot {
   hostClientId: string;
   maxPlayers: 2 | 3 | 4;
   achievementsEnabled: boolean;
+  extensionEnabled: boolean;
   status: 'lobby' | 'playing';
   seats: RoomSeat[];
   gameState: GameState | null;
@@ -61,6 +64,7 @@ function toSnapshot(room: InternalRoom): RoomSnapshot {
     hostClientId: room.hostClientId,
     maxPlayers: room.maxPlayers,
     achievementsEnabled: room.achievementsEnabled,
+    extensionEnabled: room.extensionEnabled,
     status: room.status,
     seats: room.seats,
     gameState: room.gameState,
@@ -117,6 +121,16 @@ function scheduleAITurnIfNeeded(room: InternalRoom) {
         }
       }
     } else {
+      // Extension Pack: AI may trade 1 Green + 1 House for a 7-cell Big Cat first
+      const exchange = chooseAIBigCatExchange(nextState);
+      if (exchange) {
+        nextState = applyExchangeBigCat(
+          nextState,
+          exchange.bigCatDefId,
+          exchange.greenInstanceId,
+          exchange.houseInstanceId
+        );
+      }
       const move = chooseAIPlacement(nextState);
       if (move) {
         nextState = applyPlaceTile(
@@ -219,6 +233,7 @@ io.on('connection', (socket) => {
         clientId: string;
         maxPlayers?: 2 | 3 | 4;
         achievementsEnabled?: boolean;
+        extensionEnabled?: boolean;
       },
       ack?: (res: { ok: boolean; room?: RoomSnapshot; playerId?: string; error?: string }) => void
     ) => {
@@ -247,6 +262,7 @@ io.on('connection', (socket) => {
         hostClientId: payload.clientId,
         maxPlayers,
         achievementsEnabled: payload.achievementsEnabled ?? true,
+        extensionEnabled: payload.extensionEnabled ?? false,
         status: 'lobby',
         seats: [hostSeat],
         gameState: null,
@@ -373,6 +389,15 @@ io.on('connection', (socket) => {
     broadcastRoom(room);
   });
 
+  socket.on('room:toggle_extension', (payload: { enabled: boolean }) => {
+    const meta = socketMeta.get(socket.id);
+    if (!meta) return;
+    const room = rooms.get(meta.roomId);
+    if (!room || room.status !== 'lobby' || room.hostClientId !== meta.clientId) return;
+    room.extensionEnabled = Boolean(payload.enabled);
+    broadcastRoom(room);
+  });
+
   socket.on(
     'room:start',
     (ack?: (res: { ok: boolean; error?: string }) => void) => {
@@ -399,6 +424,7 @@ io.on('connection', (socket) => {
       room.status = 'playing';
       room.gameState = createInitialGameState(configs, {
         achievementsEnabled: room.achievementsEnabled,
+        extensionEnabled: room.extensionEnabled,
       });
       broadcastRoom(room);
       scheduleAITurnIfNeeded(room);
@@ -456,6 +482,14 @@ io.on('connection', (socket) => {
         break;
       case 'PASS_TURN':
         nextState = applyPassTurn(nextState, action.greenDefId);
+        break;
+      case 'EXCHANGE_BIG_CAT':
+        nextState = applyExchangeBigCat(
+          nextState,
+          action.bigCatDefId,
+          action.greenInstanceId,
+          action.houseInstanceId
+        );
         break;
     }
 

@@ -1,6 +1,6 @@
 export type Coord = [number, number]; // [x, y]
 
-export type TileCategory = 'green' | 'house' | 'enclosure';
+export type TileCategory = 'green' | 'house' | 'enclosure' | 'big_cat';
 
 // 4 Cat Park Families (used for Cat Park Achievements)
 export type CatFamilyId = 'royal' | 'oriental' | 'forest' | 'exotic';
@@ -74,7 +74,11 @@ export type AchievementRuleType =
   | 'adjacent_enclosures' // 3 座三級大型生態區彼此相鄰連成一片
   | 'sakura_straight_line' // 3 張櫻花散步小徑（1x3）首尾相接連成一直線
   | 'adjacent_tile_def' // 3 張指定綠化板塊彼此相鄰連成一片（噴泉／木棧道）
-  | 'tile_on_distinct_boards'; // 3 塊不同 4x4 土地上各有至少 1 張指定板塊（貓草小花圃）
+  | 'tile_on_distinct_boards' // 3 塊不同 4x4 土地上各有至少 1 張指定板塊（貓草小花圃）
+  | 'big_cat_count' // 擴充：建造至少 2 座巨型大貓區
+  | 'monorail_count' // 擴充：建成至少 2 節高空單軌列車
+  | 'all_four_families' // 擴充：四大貓咪派系各至少 1 座
+  | 'all_four_green_types'; // 擴充：收集全部 4 種不同一級綠化
 
 export interface AchievementDefinition {
   id: string;
@@ -89,6 +93,7 @@ export interface AchievementDefinition {
   points34P: number[];
   accentColor: string;
   bgColor: string;
+  extensionOnly?: boolean;
 }
 
 export interface ActiveAchievement {
@@ -113,20 +118,31 @@ export interface PlayerConfig {
   catEmoji: string;
 }
 
+export interface MonorailCar {
+  id: string;
+  from: Coord; // [gx, gy] of tower A
+  to: Coord; // [gx, gy] of tower B (orthogonal distance = 3)
+  points: number;
+}
+
 export interface PlayerState extends PlayerConfig {
   boards: PlacedParkArea[];
   placedTiles: PlacedTile[];
   hand: TileInstance[];
   statues: number[];
   achievements: ClaimedAchievement[];
+  monorailTowers: Coord[]; // Global [gx, gy] cells holding elevated monorail towers
+  monorailCars: MonorailCar[]; // Elevated monorail cars bridging pairs of towers
 }
 
 export interface SupplyState {
   green: Record<string, number>; // defId -> remaining count
   houses: Record<string, number[]>; // defId -> descending stack of point values (index 0 is top / highest)
   enclosures: Record<string, boolean>; // defId -> true if still available
+  bigCats: Record<string, boolean>; // Extension Pack: 7-cell Big Cat habitats (true if still available)
+  monorailCars: number[]; // Extension Pack: descending stack of elevated monorail car points
   statues: number[]; // descending stack of Golden Maneki-neko Statue values (index 0 is highest)
-  expansionPiles: [ParkAreaTemplate[], ParkAreaTemplate[]]; // two face-up piles of 6
+  expansionPiles: [ParkAreaTemplate[], ParkAreaTemplate[]]; // two face-up piles
 }
 
 export interface TurnLogEntry {
@@ -147,6 +163,8 @@ export interface GameState {
   turnNumber: number;
   supply: SupplyState;
   achievementsEnabled: boolean;
+  extensionEnabled: boolean; // Big Cats + Monorail + 5th Exit Park Board + Extra Achievements
+  maxBoardsPerPlayer: number; // 4 in base game, 5 in Extension Pack
   activeAchievements: ActiveAchievement[];
   pendingRewards: PendingReward[];
   endgameTriggeredBy: number | null; // Player index who first filled 4 boards
@@ -159,6 +177,8 @@ export interface GameState {
 export interface ScoreBreakdown {
   houses: number;
   enclosures: number;
+  bigCats: number;
+  monorail: number;
   statues: number;
   achievements: number;
   total: number;
@@ -203,4 +223,11 @@ export type GameAction =
       type: 'PASS_TURN';
       playerId: string;
       greenDefId?: string;
+    }
+  | {
+      type: 'EXCHANGE_BIG_CAT';
+      playerId: string;
+      bigCatDefId: string;
+      greenInstanceId: string;
+      houseInstanceId: string;
     };

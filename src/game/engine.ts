@@ -1,9 +1,11 @@
 import {
   ACHIEVEMENT_CATALOG,
   ACHIEVEMENT_MAP,
+  BIG_CAT_TILES,
   BOARD_TEMPLATE_MAP,
   ENCLOSURE_TILES,
   EXPANSION_BOARDS,
+  EXTENSION_EXPANSION_BOARDS,
   GREEN_TILES,
   HOUSE_TILES,
   ICON_META,
@@ -11,6 +13,7 @@ import {
   TILE_MAP,
   getGreenCounts,
   getHouseStacks,
+  getMonorailCarStack,
   getStatueStack,
 } from './catalog';
 import { getUniqueOrientations } from './geometry';
@@ -21,6 +24,7 @@ import {
   CatFamilyId,
   Coord,
   GameState,
+  MonorailCar,
   PendingReward,
   PlacedParkArea,
   PlacedTile,
@@ -44,11 +48,17 @@ function shuffle<T>(arr: T[]): T[] {
 
 export interface GameInitOptions {
   achievementsEnabled?: boolean;
+  extensionEnabled?: boolean;
 }
 
-function pickInitialAchievements(playerCount: 2 | 3 | 4): ActiveAchievement[] {
-  // Randomly select 3 of the 10 achievement types
-  const chosenDefs = shuffle(ACHIEVEMENT_CATALOG).slice(0, 3);
+function pickInitialAchievements(
+  playerCount: 2 | 3 | 4,
+  extensionEnabled: boolean
+): ActiveAchievement[] {
+  const pool = extensionEnabled
+    ? ACHIEVEMENT_CATALOG
+    : ACHIEVEMENT_CATALOG.filter((a) => !a.extensionOnly);
+  const chosenDefs = shuffle(pool).slice(0, 3);
 
   return chosenDefs.map((def) => ({
     defId: def.id,
@@ -64,19 +74,29 @@ export function createInitialGameState(
   const count = Math.min(4, Math.max(2, playerConfigs.length)) as 2 | 3 | 4;
   const configs = playerConfigs.slice(0, count);
   const achievementsEnabled = options.achievementsEnabled ?? true;
+  const extensionEnabled = options.extensionEnabled ?? false;
+  const maxBoardsPerPlayer = extensionEnabled ? 5 : 4;
 
   const green = getGreenCounts(count);
-  const houses = getHouseStacks(count);
+  const houses = getHouseStacks(count, extensionEnabled);
   const enclosures: Record<string, boolean> = Object.fromEntries(
     ENCLOSURE_TILES.map((e) => [e.id, true])
   );
-  const statues = getStatueStack(count);
+  const bigCats: Record<string, boolean> = Object.fromEntries(
+    BIG_CAT_TILES.map((b) => [b.id, extensionEnabled])
+  );
+  const monorailCars = extensionEnabled ? getMonorailCarStack(count) : [];
+  const statues = getStatueStack(count, extensionEnabled);
 
   const shuffledStarts = shuffle(STARTING_BOARDS);
-  const shuffledExpansions = shuffle(EXPANSION_BOARDS);
+  const allExpansionBoards = extensionEnabled
+    ? [...EXPANSION_BOARDS, ...EXTENSION_EXPANSION_BOARDS]
+    : EXPANSION_BOARDS;
+  const shuffledExpansions = shuffle(allExpansionBoards);
+  const half = Math.ceil(shuffledExpansions.length / 2);
   const expansionPiles: [typeof EXPANSION_BOARDS, typeof EXPANSION_BOARDS] = [
-    shuffledExpansions.slice(0, 6),
-    shuffledExpansions.slice(6, 12),
+    shuffledExpansions.slice(0, half),
+    shuffledExpansions.slice(half),
   ];
 
   // Starting turn-order handicap tiles:
@@ -115,6 +135,8 @@ export function createInitialGameState(
       hand: [startTile],
       statues: [],
       achievements: [],
+      monorailTowers: [],
+      monorailCars: [],
     };
   });
 
@@ -122,11 +144,15 @@ export function createInitialGameState(
     green,
     houses,
     enclosures,
+    bigCats,
+    monorailCars,
     statues,
     expansionPiles,
   };
 
-  const activeAchievements = achievementsEnabled ? pickInitialAchievements(count) : [];
+  const activeAchievements = achievementsEnabled
+    ? pickInitialAchievements(count, extensionEnabled)
+    : [];
 
   return {
     phase: 'playing',
@@ -136,6 +162,8 @@ export function createInitialGameState(
     turnNumber: 1,
     supply,
     achievementsEnabled,
+    extensionEnabled,
+    maxBoardsPerPlayer,
     activeAchievements,
     pendingRewards: [],
     endgameTriggeredBy: null,
@@ -147,7 +175,7 @@ export function createInitialGameState(
         turn: 1,
         playerId: players[0].id,
         playerName: players[0].name,
-        message: `貓貓公園開園啦！${players.length} 位園長就位，由 ${players[0].name} 先手建造！`,
+        message: `貓貓公園開園啦！${extensionEnabled ? '（🦁 大貓與單軌列車擴充包已啟用）' : ''}${players.length} 位園長就位，由 ${players[0].name} 先手建造！`,
       },
     ],
     nextInstanceSeq,
@@ -290,8 +318,8 @@ export function hasAnyLegalMove(player: PlayerState): boolean {
  * - Cannot extend below the starting board (by <= 0)
  * - Orthogonally adjacent to at least one existing board
  */
-export function getValidExpansionSlots(player: PlayerState): Coord[] {
-  if (player.boards.length >= 4) return [];
+export function getValidExpansionSlots(player: PlayerState, maxBoards = 4): Coord[] {
+  if (player.boards.length >= maxBoards) return [];
 
   const existing = new Set(player.boards.map((b) => `${b.bx},${b.by}`));
   const candidates = new Map<string, Coord>();
@@ -475,6 +503,31 @@ export function getAchievementProgress(
         met: boardKeys.size >= def.targetCount,
       };
     }
+    case 'big_cat_count': {
+      const count = player.placedTiles.filter(
+        (pt) => TILE_MAP[pt.defId].category === 'big_cat'
+      ).length;
+      return { current: count, target: def.targetCount, met: count >= def.targetCount };
+    }
+    case 'monorail_count': {
+      const count = player.monorailCars.length;
+      return { current: count, target: def.targetCount, met: count >= def.targetCount };
+    }
+    case 'all_four_families': {
+      const seen = new Set<CatFamilyId>();
+      for (const pt of player.placedTiles) {
+        const fam = TILE_MAP[pt.defId].family;
+        if (fam) seen.add(fam);
+      }
+      return { current: seen.size, target: 4, met: seen.size >= 4 };
+    }
+    case 'all_four_green_types': {
+      const seen = new Set<string>();
+      for (const pt of player.placedTiles) {
+        if (TILE_MAP[pt.defId].category === 'green') seen.add(pt.defId);
+      }
+      return { current: seen.size, target: 4, met: seen.size >= 4 };
+    }
   }
 }
 
@@ -482,7 +535,8 @@ export function getAchievementProgress(
  * Check if a tile category is eligible under a maxTier reward (downward compatibility).
  */
 export function isCategoryAllowed(category: TileCategory, maxTier: TileCategory): boolean {
-  const rank: Record<TileCategory, number> = { green: 1, house: 2, enclosure: 3 };
+  if (category === 'big_cat') return false; // Big Cats are claimed via discard-exchange, not board icons
+  const rank: Record<TileCategory, number> = { green: 1, house: 2, enclosure: 3, big_cat: 4 };
   return rank[category] <= rank[maxTier];
 }
 
@@ -538,22 +592,23 @@ function appendLog(
  * Advance turn after all pending rewards are resolved.
  */
 function advanceTurn(state: GameState): GameState {
-  // Check if current player just completed all 4 boards -> trigger endgame
+  // Check if current player just completed all boards (4 in base, 5 in Extension Pack) -> trigger endgame
   const current = state.players[state.currentPlayerIndex];
-  const allFourComplete =
-    current.boards.length === 4 && current.boards.every((b) => b.statuePoints !== null);
+  const allComplete =
+    current.boards.length >= state.maxBoardsPerPlayer &&
+    current.boards.every((b) => b.statuePoints !== null);
 
   let endgameTriggeredBy = state.endgameTriggeredBy;
   let remainingFinalTurns = state.remainingFinalTurns;
   let logs = state.logs;
 
-  if (endgameTriggeredBy === null && allFourComplete) {
+  if (endgameTriggeredBy === null && allComplete) {
     endgameTriggeredBy = state.currentPlayerIndex;
     remainingFinalTurns = state.players.length - 1;
     logs = appendLog(
       { ...state, logs },
       current,
-      `🎉 ${current.name} 已填滿全部 4 塊公園土地！進入最終輪，其他園長各剩 1 回合！`
+      `🎉 ${current.name} 已填滿全部 ${state.maxBoardsPerPlayer} 塊公園土地！進入最終輪，其他園長各剩 1 回合！`
     );
   } else if (endgameTriggeredBy !== null) {
     remainingFinalTurns -= 1;
@@ -603,7 +658,7 @@ function pruneUnfulfillableRewards(state: GameState): GameState {
       const canExpand =
         player.boards.length +
           validRewards.filter((x) => x.type === 'expansion').length <
-        4;
+        state.maxBoardsPerPlayer;
       if (hasPile && canExpand) {
         validRewards.push(r);
       }
@@ -658,11 +713,75 @@ export function applyPlaceTile(
   const updatedHand = player.hand.filter((t) => t.instanceId !== instanceId);
   const updatedPlaced = [...player.placedTiles, newPlaced];
 
+  // Extension Pack: Monorail Tower & Elevated Monorail Car when placing a Green Area tile!
+  let updatedTowers = [...player.monorailTowers];
+  let updatedCars = [...player.monorailCars];
+  let remainingMonorailCars = [...state.supply.monorailCars];
+  let monorailMsg = '';
+
+  const tileDef = TILE_MAP[tile.defId];
+  if (state.extensionEnabled && tileDef.category === 'green') {
+    const existingTowerKeys = new Set(updatedTowers.map(([tx, ty]) => `${tx},${ty}`));
+    const pairKey = (a: Coord, b: Coord) =>
+      a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])
+        ? `${a[0]},${a[1]}|${b[0]},${b[1]}`
+        : `${b[0]},${b[1]}|${a[0]},${a[1]}`;
+    const existingCarPairs = new Set(updatedCars.map((c) => pairKey(c.from, c.to)));
+
+    // Pick the cell on this green tile that forms the most new 3-step orthogonal monorail bridges!
+    let chosenCell: Coord = validation.worldCells[0];
+    let bestConnections: Coord[] = [];
+
+    for (const cell of validation.worldCells) {
+      if (existingTowerKeys.has(`${cell[0]},${cell[1]}`)) continue;
+      const matches: Coord[] = [];
+      for (const t of updatedTowers) {
+        const dx = Math.abs(t[0] - cell[0]);
+        const dy = Math.abs(t[1] - cell[1]);
+        const isThreeApart = (dx === 3 && dy === 0) || (dx === 0 && dy === 3);
+        if (isThreeApart && !existingCarPairs.has(pairKey(cell, t))) {
+          matches.push(t);
+        }
+      }
+      if (matches.length > bestConnections.length) {
+        bestConnections = matches;
+        chosenCell = cell;
+      }
+    }
+
+    if (!existingTowerKeys.has(`${chosenCell[0]},${chosenCell[1]}`)) {
+      updatedTowers.push(chosenCell);
+      if (bestConnections.length > 0 && remainingMonorailCars.length > 0) {
+        const gainedCarPts: number[] = [];
+        for (const targetTower of bestConnections) {
+          if (remainingMonorailCars.length === 0) break;
+          const pts = remainingMonorailCars[0];
+          remainingMonorailCars = remainingMonorailCars.slice(1);
+          const car: MonorailCar = {
+            id: `mono-${state.nextInstanceSeq}-${updatedCars.length}`,
+            from: chosenCell,
+            to: targetTower,
+            points: pts,
+          };
+          updatedCars.push(car);
+          gainedCarPts.push(pts);
+        }
+        if (gainedCarPts.length > 0) {
+          monorailMsg = ` 🚝 連通貓咪高空單軌列車 (+${gainedCarPts.join('、')}分)！`;
+        }
+      } else {
+        monorailMsg = ` 🗼 架設了 1 座單軌支柱塔`;
+      }
+    }
+  }
+
   // Check if any 4x4 board just reached 15/15 filled cells -> award Golden Maneki-neko Statue
   const tempPlayer: PlayerState = {
     ...player,
     hand: updatedHand,
     placedTiles: updatedPlaced,
+    monorailTowers: updatedTowers,
+    monorailCars: updatedCars,
   };
   const occupied = getOccupiedCellSet(tempPlayer);
 
@@ -754,7 +873,6 @@ export function applyPlaceTile(
     }
   }
 
-  const tileDef = TILE_MAP[tile.defId];
   const statueMsg =
     awardedStatueValues.length > 0
       ? ` ✨ 完成土地並獲得 ${awardedStatueValues.map((v) => `${v}分招財貓雕像`).join('、')}！`
@@ -774,6 +892,7 @@ export function applyPlaceTile(
     supply: {
       ...state.supply,
       statues: remainingStatues,
+      monorailCars: remainingMonorailCars,
     },
     activeAchievements: updatedActiveAchievements,
     pendingRewards,
@@ -781,7 +900,7 @@ export function applyPlaceTile(
     logs: appendLog(
       state,
       updatedPlayer,
-      `建造了【${tileDef.name}】${tile.points > 0 ? `(${tile.points}分)` : ''}${iconMsg}${statueMsg}${achMsg}`
+      `建造了【${tileDef.name}】${tile.points > 0 ? `(${tile.points}分)` : ''}${iconMsg}${monorailMsg}${statueMsg}${achMsg}`
     ),
   };
 
@@ -792,7 +911,7 @@ export function applyPlaceTile(
  * Return the highest tile tier currently claimable across ALL pending tile rewards.
  */
 export function getHighestPendingTileTier(pendingRewards: PendingReward[]): TileCategory | null {
-  const rank: Record<TileCategory, number> = { green: 1, house: 2, enclosure: 3 };
+  const rank: Record<TileCategory, number> = { green: 1, house: 2, enclosure: 3, big_cat: 4 };
   let best: TileCategory | null = null;
   for (const r of pendingRewards) {
     if (r.type === 'tile') {
@@ -804,17 +923,12 @@ export function getHighestPendingTileTier(pendingRewards: PendingReward[]): Tile
   return best;
 }
 
-/**
- * Find the index of the LOWEST-tier pending tile reward that can legally claim `defId`.
- * This guarantees that if a player has both a Tier-3 (catnip) and Tier-2 (litter box) reward
- * and chooses to claim a Tier-2 house first, it consumes the Tier-2 reward and keeps the Tier-3 reward!
- */
 export function findBestMatchingTileRewardIndex(
   pendingRewards: PendingReward[],
   supply: SupplyState,
   defId: string
 ): number {
-  const rank: Record<TileCategory, number> = { green: 1, house: 2, enclosure: 3 };
+  const rank: Record<TileCategory, number> = { green: 1, house: 2, enclosure: 3, big_cat: 4 };
   let bestIdx = -1;
   let bestRank = Infinity;
 
@@ -909,7 +1023,7 @@ export function applyClaimExpansion(
   if (!pile || pile.length === 0) return state;
 
   const player = state.players[state.currentPlayerIndex];
-  const validSlots = getValidExpansionSlots(player);
+  const validSlots = getValidExpansionSlots(player, state.maxBoardsPerPlayer);
   if (!validSlots.some(([sx, sy]) => sx === bx && sy === by)) return state;
 
   const chosenBoard = pile[0];
@@ -1024,11 +1138,75 @@ export function applyPassTurn(state: GameState, preferredGreenDefId?: string): G
 }
 
 /**
+ * Extension Pack: Discard 1 Green Area + 1 Animal House from hand to acquire 1 7-cell Big Cat Habitat!
+ * Does NOT end the turn — the player may immediately place the newly acquired Big Cat tile!
+ */
+export function applyExchangeBigCat(
+  state: GameState,
+  bigCatDefId: string,
+  greenInstanceId: string,
+  houseInstanceId: string
+): GameState {
+  if (!state.extensionEnabled || state.phase !== 'playing' || state.pendingRewards.length > 0) {
+    return state;
+  }
+  if (!state.supply.bigCats[bigCatDefId]) return state;
+
+  const bigCatDef = TILE_MAP[bigCatDefId];
+  if (!bigCatDef || bigCatDef.category !== 'big_cat') return state;
+
+  const player = state.players[state.currentPlayerIndex];
+  const greenTile = player.hand.find(
+    (t) => t.instanceId === greenInstanceId && TILE_MAP[t.defId].category === 'green'
+  );
+  const houseTile = player.hand.find(
+    (t) => t.instanceId === houseInstanceId && TILE_MAP[t.defId].category === 'house'
+  );
+  if (!greenTile || !houseTile) return state;
+
+  const newBigCat: TileInstance = {
+    instanceId: `tile-${state.nextInstanceSeq}`,
+    defId: bigCatDefId,
+    points: bigCatDef.basePoints ?? 10,
+  };
+
+  const updatedHand = [
+    ...player.hand.filter(
+      (t) => t.instanceId !== greenInstanceId && t.instanceId !== houseInstanceId
+    ),
+    newBigCat,
+  ];
+
+  const updatedPlayer: PlayerState = {
+    ...player,
+    hand: updatedHand,
+  };
+
+  return {
+    ...state,
+    players: state.players.map((p, i) =>
+      i === state.currentPlayerIndex ? updatedPlayer : p
+    ),
+    supply: {
+      ...state.supply,
+      bigCats: { ...state.supply.bigCats, [bigCatDefId]: false },
+    },
+    nextInstanceSeq: state.nextInstanceSeq + 1,
+    logs: appendLog(
+      state,
+      updatedPlayer,
+      `🦁 棄掉 1 張綠化＋1 張貓舍，換取了 7 格巨型大貓區【${bigCatDef.name}】(${newBigCat.points}分)！`
+    ),
+  };
+}
+
+/**
  * Compute detailed score breakdown for a player.
  */
 export function calculateScore(player: PlayerState): ScoreBreakdown {
   let houses = 0;
   let enclosures = 0;
+  let bigCats = 0;
   let filledCells = 0;
 
   for (const tile of player.placedTiles) {
@@ -1036,8 +1214,10 @@ export function calculateScore(player: PlayerState): ScoreBreakdown {
     filledCells += tile.cells.length;
     if (def.category === 'house') houses += tile.points;
     else if (def.category === 'enclosure') enclosures += tile.points;
+    else if (def.category === 'big_cat') bigCats += tile.points;
   }
 
+  const monorail = player.monorailCars.reduce((a, b) => a + b.points, 0);
   const statues = player.statues.reduce((a, b) => a + b, 0);
   const achievements = player.achievements.reduce((a, b) => a + b.points, 0);
   const handTiebreaker = player.hand.reduce((a, b) => a + b.points, 0);
@@ -1046,9 +1226,11 @@ export function calculateScore(player: PlayerState): ScoreBreakdown {
   return {
     houses,
     enclosures,
+    bigCats,
+    monorail,
     statues,
     achievements,
-    total: houses + enclosures + statues + achievements,
+    total: houses + enclosures + bigCats + monorail + statues + achievements,
     handTiebreaker,
     filledCells,
     totalCells: player.boards.length * 15,

@@ -1,5 +1,6 @@
 import {
   ACHIEVEMENT_MAP,
+  BIG_CAT_TILES,
   BOARD_TEMPLATE_MAP,
   ENCLOSURE_TILES,
   GREEN_TILES,
@@ -227,10 +228,28 @@ export function chooseAIPlacement(state: GameState): AIPlacementChoice | null {
 
           // 2. Icons covered
           for (const cov of check.coveredIcons) {
-            if (cov.icon === 'construction_fence' && player.boards.length >= 4) {
-              continue; // Useless if already at 4 boards
+            if (cov.icon === 'construction_fence' && player.boards.length >= state.maxBoardsPerPlayer) {
+              continue; // Useless if already at max boards
             }
             score += ICON_WEIGHTS[cov.icon];
+          }
+
+          // 2b. Extension Pack Monorail bridge bonus when placing a Green Area tile!
+          if (state.extensionEnabled && def.category === 'green' && state.supply.monorailCars.length > 0) {
+            const topMonoPts = state.supply.monorailCars[0];
+            let bridgesFound = 0;
+            for (const cell of check.worldCells) {
+              for (const t of player.monorailTowers) {
+                const dx = Math.abs(t[0] - cell[0]);
+                const dy = Math.abs(t[1] - cell[1]);
+                if ((dx === 3 && dy === 0) || (dx === 0 && dy === 3)) {
+                  bridgesFound++;
+                }
+              }
+            }
+            if (bridgesFound > 0) {
+              score += topMonoPts * 3.2;
+            }
           }
 
           // 3. Completing a 4x4 board -> claim top Golden Maneki-neko Statue!
@@ -349,13 +368,64 @@ export function chooseAITileReward(state: GameState, maxTier: TileCategory): str
 }
 
 /**
+ * Extension Pack AI: decide whether to discard 1 Green + 1 low-value House for a 7-cell Big Cat Habitat.
+ */
+export function chooseAIBigCatExchange(
+  state: GameState
+): { bigCatDefId: string; greenInstanceId: string; houseInstanceId: string } | null {
+  if (!state.extensionEnabled || state.pendingRewards.length > 0) return null;
+  const player = state.players[state.currentPlayerIndex];
+  const greenTile = player.hand.find((t) => TILE_MAP[t.defId].category === 'green');
+  const houseTiles = player.hand
+    .filter((t) => TILE_MAP[t.defId].category === 'house')
+    .sort((a, b) => a.points - b.points); // Discard lowest-point house first
+  if (!greenTile || houseTiles.length === 0) return null;
+  const houseTile = houseTiles[0];
+
+  const availBigCats = BIG_CAT_TILES.filter((b) => state.supply.bigCats[b.id]).sort(
+    (a, b) => (b.basePoints ?? 0) - (a.basePoints ?? 0)
+  );
+  if (availBigCats.length === 0) return null;
+
+  // Only trade if the Big Cat is worth more than the discarded house AND fits on the board!
+  let minGx = Infinity,
+    maxGx = -Infinity,
+    minGy = Infinity,
+    maxGy = -Infinity;
+  for (const b of player.boards) {
+    minGx = Math.min(minGx, b.bx * 4);
+    maxGx = Math.max(maxGx, b.bx * 4 + 3);
+    minGy = Math.min(minGy, b.by * 4);
+    maxGy = Math.max(maxGy, b.by * 4 + 3);
+  }
+
+  for (const bc of availBigCats) {
+    if ((bc.basePoints ?? 0) <= houseTile.points + 1) continue;
+    for (const v of getUniqueOrientations(bc.cells)) {
+      for (let gy = minGy; gy <= maxGy; gy++) {
+        for (let gx = minGx; gx <= maxGx; gx++) {
+          if (validatePlacement(player, v.cells, gx, gy).valid) {
+            return {
+              bigCatDefId: bc.id,
+              greenInstanceId: greenTile.instanceId,
+              houseInstanceId: houseTile.instanceId,
+            };
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/**
  * Choose which expansion pile (0 or 1) and macro slot (bx, by) for AI.
  */
 export function chooseAIExpansion(
   state: GameState
 ): { pileIndex: 0 | 1; bx: number; by: number } | null {
   const player = state.players[state.currentPlayerIndex];
-  const slots = getValidExpansionSlots(player);
+  const slots = getValidExpansionSlots(player, state.maxBoardsPerPlayer);
   if (slots.length === 0) return null;
 
   // Score the top board of each pile by icon richness (more catnip_pot = better!)

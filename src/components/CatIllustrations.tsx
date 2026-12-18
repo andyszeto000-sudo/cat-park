@@ -638,6 +638,145 @@ function renderTileScene(defId: string, cx: number, cy: number, s: number): Reac
         </g>
       );
 
+    // --------------------------------------------------------
+    // EXTENSION PACK: BIG CAT HABITATS (7-cell Heptominoes)
+    // --------------------------------------------------------
+    case 'bigcat_lion':
+      // 《非洲獅王大草原》: 獅子王與大草原巨岩
+      return (
+        <g transform={`translate(${cx}, ${cy}) scale(${s * 1.25})`}>
+          {/* Pride rock & savannah sun */}
+          <circle cx="-18" cy="-14" r="7" fill="#FDE047" opacity="0.85" />
+          <path d="M-24 16 L-12 4 L18 4 L24 16 Z" fill="#D97706" opacity="0.35" />
+          {/* Fluffy golden-brown Lion mane */}
+          <circle cx="0" cy="-1" r="14.5" fill="#B45309" stroke="#78350F" strokeWidth="1.5" />
+          {/* Ears peeking from mane */}
+          <circle cx="-9" cy="-11" r="3.2" fill="#F59E0B" stroke="#78350F" strokeWidth="1.2" />
+          <circle cx="9" cy="-11" r="3.2" fill="#F59E0B" stroke="#78350F" strokeWidth="1.2" />
+          {/* Lion face */}
+          <circle cx="0" cy="0" r="9.5" fill="#FCD34D" stroke="#92400E" strokeWidth="1.3" />
+          <circle cx="-3.8" cy="-1.5" r="1.7" fill="#1C1917" />
+          <circle cx="3.8" cy="-1.5" r="1.7" fill="#1C1917" />
+          <polygon points="-2.2,1 2.2,1 0,3.4" fill="#92400E" />
+          <path d="M-2.5 4.2 Q0 6.2 2.5 4.2" fill="none" stroke="#78350F" strokeWidth="1.3" strokeLinecap="round" />
+          {/* Tiny golden crown */}
+          <polygon points="-4,-13 -5,-18 -1.5,-15.5 0,-19 1.5,-15.5 5,-18 4,-13" fill="#FACC15" stroke="#92400E" strokeWidth="1" />
+        </g>
+      );
+
+    case 'bigcat_tiger':
+      // 《西伯利亞雪虎谷》: 銀白雪虎與雪松
+      return (
+        <g transform={`translate(${cx}, ${cy}) scale(${s * 1.25})`}>
+          <polygon points="-22,14 -16,-14 -10,14" fill="#0369A1" opacity="0.55" />
+          <polygon points="10,14 16,-14 22,14" fill="#0284C7" opacity="0.55" />
+          {/* White Siberian Tiger */}
+          <ellipse cx="0" cy="11" rx="12" ry="8" fill="#F8FAFC" stroke="#334155" strokeWidth="1.4" />
+          <circle cx="0" cy="-1" r="10.5" fill="#FFFFFF" stroke="#334155" strokeWidth="1.4" />
+          <circle cx="-8.5" cy="-8.5" r="3.2" fill="#FFFFFF" stroke="#334155" strokeWidth="1.3" />
+          <circle cx="8.5" cy="-8.5" r="3.2" fill="#FFFFFF" stroke="#334155" strokeWidth="1.3" />
+          {/* Iconic black tiger stripes */}
+          <path d="M-4 -10 L-3 -6 M0 -11 L0 -6 M4 -10 L3 -6" stroke="#0F172A" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M-10 -1 L-6.5 -1 M10 -1 L6.5 -1 M-9.5 2 L-6.5 2 M9.5 2 L6.5 2" stroke="#0F172A" strokeWidth="1.4" strokeLinecap="round" />
+          {/* Ice-blue eyes */}
+          <circle cx="-3.8" cy="-1.5" r="1.9" fill="#38BDF8" />
+          <circle cx="3.8" cy="-1.5" r="1.9" fill="#38BDF8" />
+          <circle cx="-3.8" cy="-1.5" r="0.8" fill="#0F172A" />
+          <circle cx="3.8" cy="-1.5" r="0.8" fill="#0F172A" />
+          <polygon points="-1.8,1.2 1.8,1.2 0,3" fill="#FDA4AF" />
+        </g>
+      );
+
+    case 'bigcat_snowleopard':
+      // 《喜馬拉雅雪豹峰》: 雪豹與雪山
+      return (
+        <g transform={`translate(${cx}, ${cy}) scale(${s * 1.25})`}>
+          <polygon points="-24,14 -10,-16 4,14" fill="#CBD5E1" stroke="#64748B" strokeWidth="1.2" />
+          <polygon points="-10,-16 -15,-4 -5,-4" fill="#FFFFFF" />
+          {/* Fluffy spotted tail */}
+          <path d="M8 12 Q22 10 19 -4" fill="none" stroke="#E2E8F0" strokeWidth="5.5" strokeLinecap="round" />
+          <path d="M8 12 Q22 10 19 -4" fill="none" stroke="#64748B" strokeWidth="1.3" strokeDasharray="2 3" />
+          {/* Snow Leopard */}
+          <circle cx="2" cy="0" r="10" fill="#E2E8F0" stroke="#475569" strokeWidth="1.4" />
+          <circle cx="-6" cy="-8" r="3" fill="#CBD5E1" stroke="#475569" strokeWidth="1.2" />
+          <circle cx="10" cy="-8" r="3" fill="#CBD5E1" stroke="#475569" strokeWidth="1.2" />
+          {/* Rosette spots */}
+          <circle cx="-3" cy="-6" r="1.4" fill="#475569" />
+          <circle cx="6" cy="-5" r="1.4" fill="#475569" />
+          <circle cx="2" cy="-7" r="1.2" fill="#475569" />
+          <circle cx="-1.5" cy="-1" r="1.7" fill="#10B981" />
+          <circle cx="5.5" cy="-1" r="1.7" fill="#10B981" />
+          <circle cx="-1.5" cy="-1" r="0.7" fill="#0F172A" />
+          <circle cx="5.5" cy="-1" r="0.7" fill="#0F172A" />
+          <polygon points="0.5,1.8 3.5,1.8 2,3.4" fill="#94A3B8" />
+        </g>
+      );
+
+    case 'bigcat_jaguar':
+      // 《美洲豹秘境瀑布》: 瀑布與美洲豹
+      return (
+        <g transform={`translate(${cx}, ${cy}) scale(${s * 1.25})`}>
+          <rect x="-20" y="-14" width="11" height="28" rx="4" fill="#38BDF8" opacity="0.65" />
+          <ellipse cx="-14" cy="14" rx="10" ry="3.5" fill="#BAE6FD" />
+          {/* Golden Jaguar with bold rosettes */}
+          <ellipse cx="4" cy="11" rx="11" ry="7.5" fill="#F59E0B" stroke="#78350F" strokeWidth="1.4" />
+          <circle cx="4" cy="-1" r="9.5" fill="#FBBF24" stroke="#78350F" strokeWidth="1.4" />
+          <circle cx="-4" cy="-8.5" r="3" fill="#D97706" stroke="#78350F" strokeWidth="1.2" />
+          <circle cx="12" cy="-8.5" r="3" fill="#D97706" stroke="#78350F" strokeWidth="1.2" />
+          <circle cx="-1" cy="10" r="2" fill="#78350F" />
+          <circle cx="8" cy="11" r="2" fill="#78350F" />
+          <circle cx="1" cy="-6" r="1.3" fill="#78350F" />
+          <circle cx="7" cy="-6" r="1.3" fill="#78350F" />
+          <circle cx="0.5" cy="-1.5" r="1.7" fill="#22C55E" />
+          <circle cx="7.5" cy="-1.5" r="1.7" fill="#22C55E" />
+          <circle cx="0.5" cy="-1.5" r="0.7" fill="#0F172A" />
+          <circle cx="7.5" cy="-1.5" r="0.7" fill="#0F172A" />
+          <polygon points="2.5,1.5 5.5,1.5 4,3.2" fill="#78350F" />
+        </g>
+      );
+
+    case 'bigcat_cheetah':
+      // 《獵豹極速沙原》: 淚痕極速獵豹
+      return (
+        <g transform={`translate(${cx}, ${cy}) scale(${s * 1.25})`}>
+          {/* Speed lines */}
+          <path d="M-24 -6 L-12 -6 M-26 2 L-14 2 M-22 10 L-12 10" stroke="#FB923C" strokeWidth="2" strokeLinecap="round" opacity="0.75" />
+          {/* Sleek Cheetah */}
+          <ellipse cx="4" cy="10" rx="12" ry="7" fill="#FDBA74" stroke="#9A3412" strokeWidth="1.4" />
+          <circle cx="4" cy="-1" r="9" fill="#FDE68A" stroke="#9A3412" strokeWidth="1.4" />
+          <circle cx="-3.5" cy="-8" r="2.8" fill="#FDBA74" stroke="#9A3412" strokeWidth="1.2" />
+          <circle cx="11.5" cy="-8" r="2.8" fill="#FDBA74" stroke="#9A3412" strokeWidth="1.2" />
+          {/* Iconic black Cheetah tear marks! */}
+          <path d="M1 -0.5 Q0.5 3 2 4.5 M7 -0.5 Q7.5 3 6 4.5" fill="none" stroke="#1C1917" strokeWidth="1.5" strokeLinecap="round" />
+          <circle cx="1" cy="-2" r="1.5" fill="#1C1917" />
+          <circle cx="7" cy="-2" r="1.5" fill="#1C1917" />
+          <circle cx="0" cy="9" r="1.4" fill="#1C1917" />
+          <circle cx="6" cy="11" r="1.4" fill="#1C1917" />
+          <circle cx="11" cy="8.5" r="1.4" fill="#1C1917" />
+        </g>
+      );
+
+    case 'bigcat_clouded':
+      // 《雲豹古木樹冠區》: 台灣雲豹與古木
+      return (
+        <g transform={`translate(${cx}, ${cy}) scale(${s * 1.25})`}>
+          <path d="M-24 14 Q0 4 24 14" fill="none" stroke="#78350F" strokeWidth="4.5" strokeLinecap="round" />
+          {/* Clouded Leopard */}
+          <ellipse cx="0" cy="6" rx="12" ry="7.5" fill="#DDD6FE" stroke="#5B21B6" strokeWidth="1.4" />
+          {/* Cloud-shaped patches */}
+          <ellipse cx="-5" cy="6" rx="3.2" ry="2" fill="#7C3AED" opacity="0.6" />
+          <ellipse cx="5" cy="7" rx="3.2" ry="2" fill="#7C3AED" opacity="0.6" />
+          <circle cx="0" cy="-3" r="9.2" fill="#EDE9FE" stroke="#5B21B6" strokeWidth="1.4" />
+          <circle cx="-7.5" cy="-10" r="2.8" fill="#C4B5FD" stroke="#5B21B6" strokeWidth="1.2" />
+          <circle cx="7.5" cy="-10" r="2.8" fill="#C4B5FD" stroke="#5B21B6" strokeWidth="1.2" />
+          <circle cx="-3.5" cy="-3.5" r="1.7" fill="#F59E0B" />
+          <circle cx="3.5" cy="-3.5" r="1.7" fill="#F59E0B" />
+          <circle cx="-3.5" cy="-3.5" r="0.7" fill="#1E1B4B" />
+          <circle cx="3.5" cy="-3.5" r="0.7" fill="#1E1B4B" />
+          <polygon points="-1.5,-0.5 1.5,-0.5 0,1" fill="#7C3AED" />
+        </g>
+      );
+
     default:
       return null;
   }
@@ -698,7 +837,9 @@ export const TileArtSVG: React.FC<TileArtSVGProps> = ({
 
   // Badge cell: top-leftmost occupied cell
   const badgeCell = cells[0];
-  const displayPoints = points ?? (def.category === 'enclosure' ? def.basePoints ?? 0 : 0);
+  const displayPoints =
+    points ??
+    (def.category === 'enclosure' || def.category === 'big_cat' ? def.basePoints ?? 0 : 0);
 
   // Build quick lookup for seamless internal cell borders
   const cellSet = new Set(cells.map(([x, y]) => `${x},${y}`));
@@ -791,14 +932,16 @@ export const TileArtSVG: React.FC<TileArtSVGProps> = ({
             cy={0}
             r={Math.max(8, cellSize * 0.21)}
             fill={
-              def.category === 'enclosure'
-                ? def.family
-                  ? CAT_FAMILIES[def.family].color
-                  : '#EA580C'
-                : '#FFFFFF'
+              def.category === 'big_cat'
+                ? '#B45309'
+                : def.category === 'enclosure'
+                  ? def.family
+                    ? CAT_FAMILIES[def.family].color
+                    : '#EA580C'
+                  : '#FFFFFF'
             }
             stroke={
-              def.category === 'enclosure'
+              def.category === 'enclosure' || def.category === 'big_cat'
                 ? '#FEF08A'
                 : def.family
                   ? CAT_FAMILIES[def.family].color
@@ -812,7 +955,9 @@ export const TileArtSVG: React.FC<TileArtSVGProps> = ({
             textAnchor="middle"
             fontSize={Math.max(10, cellSize * 0.24)}
             fontWeight="900"
-            fill={def.category === 'enclosure' ? '#FFFFFF' : '#1E293B'}
+            fill={
+              def.category === 'enclosure' || def.category === 'big_cat' ? '#FFFFFF' : '#1E293B'
+            }
             fontFamily="Fredoka, sans-serif"
           >
             {displayPoints}

@@ -1,12 +1,14 @@
 import React from 'react';
 import {
   ACHIEVEMENT_MAP,
+  BIG_CAT_TILES,
   CAT_FAMILIES,
   CAT_FAMILY_LIST,
   ENCLOSURE_TILES,
   GREEN_TILES,
   HOUSE_TILES,
   ICON_META,
+  TILE_MAP,
 } from '../game/catalog';
 import {
   canClaimTile,
@@ -29,8 +31,11 @@ interface SupplyBoardProps {
   viewedPlayer: PlayerState;
   pendingRewards: PendingReward[];
   isHumanTurn: boolean;
+  extensionEnabled: boolean;
+  canExchangeBigCat: boolean;
   selectedExpansionPile: 0 | 1;
   onClaimTile: (defId: string) => void;
+  onExchangeBigCat: (bigCatDefId: string) => void;
   onSelectExpansionPile: (pileIndex: 0 | 1) => void;
 }
 
@@ -55,8 +60,11 @@ export const SupplyBoard: React.FC<SupplyBoardProps> = ({
   viewedPlayer,
   pendingRewards,
   isHumanTurn,
+  extensionEnabled,
+  canExchangeBigCat,
   selectedExpansionPile,
   onClaimTile,
+  onExchangeBigCat,
   onSelectExpansionPile,
 }) => {
   const { showTooltip, moveTooltip, hideTooltip } = useHoverTooltip();
@@ -214,6 +222,101 @@ export const SupplyBoard: React.FC<SupplyBoardProps> = ({
           )}
         </div>
       </div>
+
+      {/* Extension Pack: Monorail Track & 7-cell Big Cat Habitats */}
+      {extensionEnabled && (
+        <div className="space-y-3 bg-gradient-to-br from-orange-50/90 to-amber-50/70 rounded-xl p-2.5 border border-orange-300/90">
+          {/* Elevated Monorail Cars Stack */}
+          <div>
+            <div className="flex items-center justify-between gap-1 mb-1">
+              <span className="text-[11px] font-black text-orange-950">
+                🚝 貓咪高空單軌列車（剩餘 {supply.monorailCars.length} 節）
+              </span>
+              <span className="text-[10px] text-orange-800/80">
+                放置綠化自動立塔，兩塔相距 3 格即連通領分
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              {supply.monorailCars.length === 0 ? (
+                <span className="text-[11px] text-stone-400">已全數架設完畢</span>
+              ) : (
+                supply.monorailCars.map((pts, idx) => (
+                  <span
+                    key={`${pts}-${idx}`}
+                    className={`shrink-0 px-2 py-0.5 rounded-lg text-xs font-black border ${
+                      idx === 0
+                        ? 'bg-orange-500 text-white border-orange-600 shadow-xs'
+                        : 'bg-white text-orange-800 border-orange-200 opacity-80'
+                    }`}
+                  >
+                    🚝 {pts}分
+                  </span>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* 7-cell Big Cat Habitats */}
+          <div>
+            <div className="flex items-center justify-between gap-1 mb-1.5 flex-wrap">
+              <span className="text-xs font-black text-amber-950">
+                🦁 擴充：7 格巨型大貓棲息地（棄 1 綠化＋1 貓舍換取）
+              </span>
+              {canExchangeBigCat && (
+                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-orange-500 text-white animate-pulse">
+                  ✨ 手牌符合條件！點擊即可換取
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {BIG_CAT_TILES.map((def) => {
+                const available = Boolean(supply.bigCats[def.id]);
+                const clickable = available && canExchangeBigCat;
+                return (
+                  <button
+                    key={def.id}
+                    type="button"
+                    disabled={!clickable}
+                    onClick={() => clickable && onExchangeBigCat(def.id)}
+                    onMouseEnter={(e) =>
+                      showTooltip({ kind: 'tile', defId: def.id, points: def.basePoints }, e)
+                    }
+                    onMouseMove={moveTooltip}
+                    onMouseLeave={hideTooltip}
+                    className={`relative rounded-xl p-2 border text-left transition-all flex flex-col items-center justify-between gap-1 ${
+                      !available
+                        ? 'bg-stone-100/70 border-stone-200 opacity-40 grayscale cursor-not-allowed'
+                        : clickable
+                          ? 'bg-amber-100/95 border-orange-500 hover:bg-amber-200 hover:-translate-y-0.5 cursor-pointer animate-pulse-ring shadow-sm'
+                          : 'bg-white/90 border-amber-200 cursor-default'
+                    }`}
+                  >
+                    <div className="h-[62px] flex items-center justify-center">
+                      <TileArtSVG
+                        defId={def.id}
+                        cells={def.cells}
+                        cellSize={15}
+                        points={def.basePoints}
+                      />
+                    </div>
+                    <div className="w-full text-center">
+                      <div className="text-[11px] font-bold text-[#3E2E23] leading-tight truncate">
+                        {def.name}
+                      </div>
+                      <div className="text-[10px] text-stone-500 flex items-center justify-center gap-1">
+                        <span>{def.catBreed}</span>
+                        <span className="font-black text-amber-700">
+                          {available ? `${def.basePoints}分` : '已領取'}
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Tier 3: Enclosures (8 Pentominoes grouped by 4 Cat Families) */}
       <div>

@@ -108,12 +108,19 @@ export const HoverTooltipProvider: React.FC<{ children: React.ReactNode }> = ({ 
                       bg: '#E0F2FE',
                       color: '#0369A1',
                     }
-                  : {
-                      label: '三級大型生態區',
-                      howToGet: '蓋住「貓薄荷盆栽」即可領取（獨一無二高分板塊）',
-                      bg: '#FFEDD5',
-                      color: '#C2410C',
-                    };
+                  : def.category === 'enclosure'
+                    ? {
+                        label: '三級大型生態區',
+                        howToGet: '蓋住「貓薄荷盆栽」即可領取（獨一無二高分板塊）',
+                        bg: '#FFEDD5',
+                        color: '#C2410C',
+                      }
+                    : {
+                        label: '🦁 7格巨型大貓區（擴充）',
+                        howToGet: '回合開始時棄掉手牌中「1張一級綠化＋1張二級貓舍」即可換取並立即放置！',
+                        bg: '#FEF3C7',
+                        color: '#92400E',
+                      };
 
             return (
               <div className="space-y-1.5">

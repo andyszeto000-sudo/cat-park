@@ -39,7 +39,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             🏆 恭喜 {winner.player.name} 榮獲最佳貓貓公園！
           </h2>
           <p className="text-xs text-amber-900/80 mt-1">
-            總分 {winner.score.total} 分 · 完成 {winner.score.completedBoards}/4 塊公園土地
+            總分 {winner.score.total} 分 · 完成 {winner.score.completedBoards}/{state.maxBoardsPerPlayer} 塊公園土地
           </p>
         </div>
 
@@ -50,6 +50,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                 <th className="py-2 text-left">排名 / 園長</th>
                 <th className="py-2 text-center">貓舍</th>
                 <th className="py-2 text-center">生態區</th>
+                {state.extensionEnabled && <th className="py-2 text-center">大貓區</th>}
+                {state.extensionEnabled && <th className="py-2 text-center">單軌</th>}
                 <th className="py-2 text-center">招財貓</th>
                 {state.achievementsEnabled && <th className="py-2 text-center">成就</th>}
                 <th className="py-2 text-right">總分</th>
@@ -71,6 +73,12 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                   </td>
                   <td className="py-2.5 text-center text-sky-700">{score.houses}</td>
                   <td className="py-2.5 text-center text-orange-700">{score.enclosures}</td>
+                  {state.extensionEnabled && (
+                    <td className="py-2.5 text-center text-amber-800">{score.bigCats}</td>
+                  )}
+                  {state.extensionEnabled && (
+                    <td className="py-2.5 text-center text-rose-700">{score.monorail}</td>
+                  )}
                   <td className="py-2.5 text-center text-amber-700">{score.statues}</td>
                   {state.achievementsEnabled && (
                     <td className="py-2.5 text-center text-purple-700">{score.achievements}</td>

@@ -213,7 +213,33 @@ export const RulebookModal: React.FC<RulebookModalProps> = ({ onClose }) => {
             </div>
           </section>
 
-          {/* 6. 操作指南 */}
+          {/* 6. 大貓與單軌列車擴充包規則 */}
+          <section className="bg-orange-50/80 rounded-2xl p-4 border border-orange-200">
+            <h3 className="text-sm sm:text-base font-black text-orange-950 mb-2 flex items-center gap-1.5">
+              <span>🦁</span>
+              <span>六、大貓與單軌列車擴充包（Extension Pack，開局前可自由勾選）</span>
+            </h3>
+            <ul className="space-y-1.5 list-disc pl-5 text-xs text-orange-950/90">
+              <li>
+                <strong>5 塊土地大公園 & 8 分豪華貓舍：</strong>
+                啟用擴充包後，每位園長最多可擴建至 <strong>5 塊 4×4 土地</strong>（填滿 5 塊土地觸發終局），每疊二級貓舍頂部額外增加 1 張 <strong>8 分豪華貓舍</strong>！
+              </li>
+              <li>
+                <strong>7 格巨型大貓棲息地（9～11 分）：</strong>
+                共有非洲獅、白虎、雪豹、美洲豹、獵豹、雲豹 6 座巨型板塊。輪到你且尚未放牌時，只要手牌同時有「<strong>1 張一級綠化 ＋ 1 張二級貓舍</strong>」，即可直接點擊供應區的大貓板塊<strong>棄牌換取</strong>，並可於同一回合立刻放置！
+              </li>
+              <li>
+                <strong>🚝 貓咪高空單軌列車（10 分起跳遞減）：</strong>
+                每當你在公園放置 1 張「一級綠化設施」時，系統會自動在該板塊上架設 1 座單軌支柱塔；只要新支柱塔與既有支柱塔在<strong>同一橫排或同一直列且相距恰好 3 格</strong>，立即自動架設高空貓咪單軌列車並領取最高分列車分數！
+              </li>
+              <li>
+                <strong>4 張擴充新成就卡：</strong>
+                額外加入「萬獸之王樂園」、「空中單軌環園鐵道」、「四大派系大滿貫」、「綠化全圖鑑達人」4 張成就進入隨機成就池！
+              </li>
+            </ul>
+          </section>
+
+          {/* 7. 操作指南 */}
           <section className="bg-[#FAF4E6] rounded-2xl p-3.5 border border-[#E5D3B3]">
             <h3 className="text-sm font-black text-[#3E2718] mb-1.5">🎮 操作方式</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#5C4532]">

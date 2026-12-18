@@ -345,10 +345,138 @@ export const ENCLOSURE_TILES: TileDefinition[] = [
   },
 ];
 
+// ============================================================
+// EXTENSION PACK: BIG CAT HABITATS (7-cell Heptominoes, 9~11 pts)
+// Acquired by discarding 1 Green Area + 1 Animal House from hand!
+// ============================================================
+export const BIG_CAT_TILES: TileDefinition[] = [
+  {
+    id: 'bigcat_lion',
+    name: '非洲獅王大草原',
+    catBreed: '非洲獅',
+    description: '金黃草原巨岩與威風凜凜的獅子王',
+    category: 'big_cat',
+    // 7-cell savannah plateau (3x3 minus 2 corners)
+    cells: [
+      [1, 0],
+      [2, 0],
+      [0, 1],
+      [1, 1],
+      [2, 1],
+      [0, 2],
+      [1, 2],
+    ],
+    basePoints: 11,
+    accentColor: '#B45309',
+    bgColor: '#FEF3C7',
+  },
+  {
+    id: 'bigcat_tiger',
+    name: '西伯利亞雪虎谷',
+    catBreed: '西伯利亞白虎',
+    description: '銀白雪松峽谷與優雅霸氣的白虎',
+    category: 'big_cat',
+    // 7-cell canyon ridge
+    cells: [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [2, 1],
+      [2, 2],
+      [3, 2],
+      [1, 2],
+    ],
+    basePoints: 11,
+    accentColor: '#0284C7',
+    bgColor: '#E0F2FE',
+  },
+  {
+    id: 'bigcat_snowleopard',
+    name: '喜馬拉雅雪豹峰',
+    catBreed: '雪豹',
+    description: '雲霧雪山峭壁與長尾蓬鬆的雪豹',
+    category: 'big_cat',
+    // 7-cell mountain peak
+    cells: [
+      [1, 0],
+      [0, 1],
+      [1, 1],
+      [2, 1],
+      [0, 2],
+      [2, 2],
+      [3, 2],
+    ],
+    basePoints: 10,
+    accentColor: '#475569',
+    bgColor: '#F1F5F9',
+  },
+  {
+    id: 'bigcat_jaguar',
+    name: '美洲豹秘境瀑布',
+    catBreed: '美洲豹',
+    description: '翡翠雨林瀑布與健美神秘的美洲豹',
+    category: 'big_cat',
+    // 7-cell waterfall U-arch
+    cells: [
+      [0, 0],
+      [2, 0],
+      [0, 1],
+      [1, 1],
+      [2, 1],
+      [0, 2],
+      [2, 2],
+    ],
+    basePoints: 10,
+    accentColor: '#047857',
+    bgColor: '#D1FAE5',
+  },
+  {
+    id: 'bigcat_cheetah',
+    name: '獵豹極速沙原',
+    catBreed: '獵豹',
+    description: '開闊橘紅沙原與飛奔的極速獵豹',
+    category: 'big_cat',
+    // 7-cell sprint track
+    cells: [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [3, 0],
+      [1, 1],
+      [2, 1],
+      [3, 1],
+    ],
+    basePoints: 9,
+    accentColor: '#EA580C',
+    bgColor: '#FFEDD5',
+  },
+  {
+    id: 'bigcat_clouded',
+    name: '雲豹古木樹冠區',
+    catBreed: '台灣雲豹',
+    description: '參天檜木樹冠與珍稀靈巧的雲豹',
+    category: 'big_cat',
+    // 7-cell canopy branch
+    cells: [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [1, 1],
+      [1, 2],
+      [2, 2],
+      [0, 2],
+    ],
+    basePoints: 9,
+    accentColor: '#6D28D9',
+    bgColor: '#EDE9FE',
+  },
+];
+
 export const ALL_TILES: TileDefinition[] = [
   ...GREEN_TILES,
   ...HOUSE_TILES,
   ...ENCLOSURE_TILES,
+  ...BIG_CAT_TILES,
 ];
 
 export const TILE_MAP: Record<string, TileDefinition> = Object.fromEntries(
@@ -368,20 +496,39 @@ export function getGreenCounts(playerCount: 2 | 3 | 4): Record<string, number> {
   };
 }
 
-export function getHouseStacks(playerCount: 2 | 3 | 4): Record<string, number[]> {
-  const stack =
+export function getHouseStacks(
+  playerCount: 2 | 3 | 4,
+  extensionEnabled = false
+): Record<string, number[]> {
+  const baseStack =
     playerCount === 2
       ? [6, 4, 2]
       : playerCount === 3
         ? [6, 5, 4, 3, 2]
         : [7, 6, 5, 4, 3, 2, 1];
+  // Extension Pack adds an extra 8-point luxury Animal House on top of every stack!
+  const stack = extensionEnabled ? [8, ...baseStack] : baseStack;
   return Object.fromEntries(HOUSE_TILES.map((t) => [t.id, [...stack]]));
 }
 
-export function getStatueStack(playerCount: 2 | 3 | 4): number[] {
+export function getStatueStack(
+  playerCount: 2 | 3 | 4,
+  extensionEnabled = false
+): number[] {
+  if (extensionEnabled) {
+    if (playerCount === 2) return [18, 16, 14, 12, 10, 8, 6, 4, 2, 1];
+    if (playerCount === 3) return [18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4];
+    return [20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+  }
   if (playerCount === 2) return [16, 14, 12, 10, 8, 6, 4, 2];
   if (playerCount === 3) return [14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3];
   return [16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+}
+
+export function getMonorailCarStack(playerCount: 2 | 3 | 4): number[] {
+  if (playerCount === 2) return [10, 8, 6, 4, 2];
+  if (playerCount === 3) return [10, 9, 8, 7, 6, 5, 4];
+  return [10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 }
 
 // ============================================================
@@ -578,8 +725,56 @@ export const EXPANSION_BOARDS: ParkAreaTemplate[] = [
   },
 ];
 
+// 4 Extra Expansion Exit Park Areas (added when Extension Pack is enabled for 5-board parks!)
+export const EXTENSION_EXPANSION_BOARDS: ParkAreaTemplate[] = [
+  {
+    id: 'ext-exp-1',
+    name: '大貓出口廣場 A',
+    isStarting: false,
+    cells: [
+      [CP, __, __, LB],
+      [__, PT, __, __],
+      [SP, __, CF, __],
+      [__, LB, __, SP],
+    ],
+  },
+  {
+    id: 'ext-exp-2',
+    name: '大貓出口廣場 B',
+    isStarting: false,
+    cells: [
+      [__, CF, __, CP],
+      [LB, __, __, __],
+      [__, SP, PT, __],
+      [SP, __, LB, __],
+    ],
+  },
+  {
+    id: 'ext-exp-3',
+    name: '單軌展望園區 C',
+    isStarting: false,
+    cells: [
+      [SP, __, LB, __],
+      [__, CP, __, PT],
+      [__, __, CF, __],
+      [LB, __, __, SP],
+    ],
+  },
+  {
+    id: 'ext-exp-4',
+    name: '單軌展望園區 D',
+    isStarting: false,
+    cells: [
+      [__, LB, __, SP],
+      [PT, __, CF, __],
+      [__, __, CP, __],
+      [SP, __, LB, __],
+    ],
+  },
+];
+
 export const BOARD_TEMPLATE_MAP: Record<string, ParkAreaTemplate> = Object.fromEntries(
-  [...STARTING_BOARDS, ...EXPANSION_BOARDS].map((b) => [b.id, b])
+  [...STARTING_BOARDS, ...EXPANSION_BOARDS, ...EXTENSION_EXPANSION_BOARDS].map((b) => [b.id, b])
 );
 
 export const ICON_META: Record<
@@ -771,6 +966,59 @@ export const ACHIEVEMENT_CATALOG: AchievementDefinition[] = [
     points34P: [8, 5, 2],
     accentColor: '#16A34A',
     bgColor: '#F0FDF4',
+  },
+  // 11~14: 擴充包專屬新成就卡
+  {
+    id: 'ach_big_cats',
+    name: '萬獸之王樂園',
+    description: '公園內建造至少 2 座 7 格「巨型大貓棲息地」',
+    emoji: '🦁',
+    ruleType: 'big_cat_count',
+    targetCount: 2,
+    points2P: [12, 8],
+    points34P: [12, 8, 5],
+    accentColor: '#B45309',
+    bgColor: '#FEF3C7',
+    extensionOnly: true,
+  },
+  {
+    id: 'ach_monorail',
+    name: '空中單軌環園鐵道',
+    description: '在公園上空架設至少 2 節「貓咪高空單軌列車」',
+    emoji: '🚝',
+    ruleType: 'monorail_count',
+    targetCount: 2,
+    points2P: [10, 7],
+    points34P: [10, 7, 4],
+    accentColor: '#EA580C',
+    bgColor: '#FFF7ED',
+    extensionOnly: true,
+  },
+  {
+    id: 'ach_all_families',
+    name: '四大派系大滿貫',
+    description: '公園同時擁有全部 4 大貓咪派系（皇家、東方、森林、秘境各至少 1 座）',
+    emoji: '🌈',
+    ruleType: 'all_four_families',
+    targetCount: 4,
+    points2P: [10, 7],
+    points34P: [10, 7, 4],
+    accentColor: '#2563EB',
+    bgColor: '#EFF6FF',
+    extensionOnly: true,
+  },
+  {
+    id: 'ach_all_greens',
+    name: '綠化全圖鑑達人',
+    description: '公園內建造全部 4 種不同造型的「一級綠化設施」',
+    emoji: '🌸',
+    ruleType: 'all_four_green_types',
+    targetCount: 4,
+    points2P: [9, 6],
+    points34P: [9, 6, 3],
+    accentColor: '#65A30D',
+    bgColor: '#F7FEE7',
+    extensionOnly: true,
   },
 ];
 
