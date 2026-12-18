@@ -584,35 +584,50 @@ export const BOARD_TEMPLATE_MAP: Record<string, ParkAreaTemplate> = Object.fromE
 
 export const ICON_META: Record<
   BoardIconType,
-  { name: string; shortDesc: string; color: string; bg: string }
+  { name: string; tierLabel: string; shortDesc: string; detailDesc: string; color: string; bg: string }
 > = {
   scratching_post: {
     name: '貓抓板',
+    tierLabel: '一級獎勵圖示',
     shortDesc: '領取 1 張一級綠化',
+    detailDesc:
+      '這是一個一級設施圖示。當你的設施蓋到「貓抓板」時，可從中央供應區領取 1 張「一級綠化設施（1～3格，0分）」加入手牌。',
     color: '#4D7C0F',
     bg: '#ECFCCB',
   },
   litter_box: {
     name: '貓砂盆',
+    tierLabel: '二級獎勵圖示',
     shortDesc: '領取 1 張二級貓舍（或綠化）',
+    detailDesc:
+      '這是一個二級設施圖示。當你的設施蓋到「貓砂盆」時，可領取 1 張「二級中型貓舍（4格）」，也可以向下兼容改領 1 張「一級綠化」。',
     color: '#0369A1',
     bg: '#E0F2FE',
   },
   catnip_pot: {
     name: '貓薄荷盆栽',
+    tierLabel: '三級獎勵圖示',
     shortDesc: '領取 1 張三級生態區（或貓舍／綠化）',
+    detailDesc:
+      '這是一個最高級的三級設施圖示！當你的設施蓋到「貓薄荷盆栽」時，可領取 1 張高分「三級大型生態區（5格）」，亦可向下改領二級貓舍或一級綠化。',
     color: '#C2410C',
     bg: '#FFEDD5',
   },
   construction_fence: {
     name: '土地擴建',
+    tierLabel: '擴建獎勵圖示',
     shortDesc: '擴建 1 塊新 4×4 公園土地',
+    detailDesc:
+      '當你的設施蓋到「土地擴建」圖示時，可從兩疊面朝上的土地牌堆中任選 1 塊新 4×4 土地，往現有公園的上方或左右延伸拼接（最多 4 塊，不可往入口下方延伸）。',
     color: '#B45309',
     bg: '#FEF3C7',
   },
   pit: {
     name: '雕像坑洞',
+    tierLabel: '不可覆蓋格',
     shortDesc: '不可覆蓋；填滿其餘15格獲得招財貓雕像',
+    detailDesc:
+      '任何設施板塊都不可蓋在「雕像坑洞」上！當這塊 4×4 土地其餘 15 格全數填滿時，系統會自動頒發目前最高分的「黃金招財貓雕像」放入此坑洞。',
     color: '#92400E',
     bg: '#FDE68A',
   },

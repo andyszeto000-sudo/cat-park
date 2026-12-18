@@ -14,6 +14,7 @@ import { getValidExpansionSlots, validatePlacement } from '../game/engine';
 import { getBoundingBox } from '../game/geometry';
 import { Coord, PlacedParkArea, PlayerState, TileInstance } from '../game/types';
 import { BoardIconSVG, ManekiNekoStatueSVG, TileArtSVG } from './CatIllustrations';
+import { useHoverTooltip } from './HoverInfoTooltip';
 
 interface ParkBoardProps {
   player: PlayerState;
@@ -67,6 +68,7 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
   const [containerWidth, setContainerWidth] = useState<number>(680);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
+  const { showTooltip, moveTooltip, hideTooltip } = useHoverTooltip();
 
   // Clear preview whenever selected tile changes or interactive mode ends
   useEffect(() => {
@@ -418,10 +420,23 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
                         return (
                           <div
                             key={`${lx}-${ly}`}
-                            onMouseEnter={() => {
+                            onMouseEnter={(e) => {
                               if (isInteractive && selectedTile && !expansionMode) {
                                 setHoverCell([gx, gy]);
                               }
+                              if (icon) {
+                                if (icon === 'pit' && board.statuePoints !== null) {
+                                  showTooltip({ kind: 'statue', points: board.statuePoints }, e);
+                                } else {
+                                  showTooltip({ kind: 'icon', icon }, e);
+                                }
+                              }
+                            }}
+                            onMouseMove={(e) => {
+                              if (icon) moveTooltip(e);
+                            }}
+                            onMouseLeave={() => {
+                              if (icon) hideTooltip();
                             }}
                             style={{ width: effectiveCellSize, height: effectiveCellSize }}
                             className={`relative flex items-center justify-center border border-[#D4C3A3]/70 ${
@@ -432,7 +447,6 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
                           >
                             {icon && (
                               <div
-                                title={`${ICON_META[icon].name}：${ICON_META[icon].shortDesc}`}
                                 className={`transition-transform ${
                                   isCoveredHighlight ? 'scale-110' : ''
                                 }`}

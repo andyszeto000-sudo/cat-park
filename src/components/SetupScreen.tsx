@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { BookOpen } from 'lucide-react';
 import { PlayerConfig } from '../game/types';
 import { BoardIconSVG, ManekiNekoStatueSVG, TileArtSVG } from './CatIllustrations';
 import { ENCLOSURE_TILES, HOUSE_TILES } from '../game/catalog';
@@ -11,6 +12,7 @@ interface SetupScreenProps {
     achievementsEnabled: boolean;
   }) => Promise<void>;
   onJoinOnlineRoom: (opts: { roomId: string; playerName: string }) => Promise<void>;
+  onOpenRulebook: () => void;
 }
 
 const DEFAULT_SEATS: PlayerConfig[] = [
@@ -24,6 +26,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   onStartGame,
   onCreateOnlineRoom,
   onJoinOnlineRoom,
+  onOpenRulebook,
 }) => {
   const [modeTab, setModeTab] = useState<'local' | 'online'>('local');
   const [playerCount, setPlayerCount] = useState<2 | 3 | 4>(2);
@@ -359,10 +362,20 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           {/* Right: Quick Rules & Icon Guide */}
           <div className="md:col-span-2 bg-[#FAF4E6] rounded-2xl p-4 border border-[#E6D3B1] flex flex-col justify-between gap-3">
             <div>
-              <h3 className="text-sm font-black text-[#4A3525] mb-2.5 flex items-center gap-1.5">
-                <span>📖</span>
-                <span>快速規則導覽</span>
-              </h3>
+              <div className="flex items-center justify-between mb-2.5">
+                <h3 className="text-sm font-black text-[#4A3525] flex items-center gap-1.5">
+                  <span>📖</span>
+                  <span>快速規則導覽</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={onOpenRulebook}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold shadow-xs cursor-pointer"
+                >
+                  <BookOpen size={13} />
+                  <span>開啟完整說明書</span>
+                </button>
+              </div>
               <ul className="space-y-2 text-xs text-[#5C4532]">
                 <li className="flex items-center gap-2">
                   <BoardIconSVG icon="scratching_post" size={26} />

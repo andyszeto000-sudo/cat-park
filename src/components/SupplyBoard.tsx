@@ -8,7 +8,11 @@ import {
   HOUSE_TILES,
   ICON_META,
 } from '../game/catalog';
-import { canClaimTile, getAchievementProgress } from '../game/engine';
+import {
+  canClaimTile,
+  getAchievementProgress,
+  getHighestPendingTileTier,
+} from '../game/engine';
 import {
   ActiveAchievement,
   ParkAreaTemplate,
@@ -17,12 +21,13 @@ import {
   SupplyState,
 } from '../game/types';
 import { BoardIconSVG, ManekiNekoStatueSVG, TileArtSVG } from './CatIllustrations';
+import { useHoverTooltip } from './HoverInfoTooltip';
 
 interface SupplyBoardProps {
   supply: SupplyState;
   activeAchievements: ActiveAchievement[];
   viewedPlayer: PlayerState;
-  activeReward: PendingReward | null;
+  pendingRewards: PendingReward[];
   isHumanTurn: boolean;
   selectedExpansionPile: 0 | 1;
   onClaimTile: (defId: string) => void;
@@ -48,15 +53,16 @@ export const SupplyBoard: React.FC<SupplyBoardProps> = ({
   supply,
   activeAchievements,
   viewedPlayer,
-  activeReward,
+  pendingRewards,
   isHumanTurn,
   selectedExpansionPile,
   onClaimTile,
   onSelectExpansionPile,
 }) => {
-  const tileRewardTier =
-    isHumanTurn && activeReward?.type === 'tile' ? activeReward.maxTier : null;
-  const isExpansionReward = isHumanTurn && activeReward?.type === 'expansion';
+  const { showTooltip, moveTooltip, hideTooltip } = useHoverTooltip();
+  const tileRewardTier = isHumanTurn ? getHighestPendingTileTier(pendingRewards) : null;
+  const isExpansionReward =
+    isHumanTurn && pendingRewards.some((r) => r.type === 'expansion');
 
   return (
     <div className="bg-white/90 backdrop-blur-sm rounded-2xl border-2 border-[#E5D3B3] shadow-sm p-3.5 flex flex-col gap-3.5">
@@ -195,10 +201,12 @@ export const SupplyBoard: React.FC<SupplyBoardProps> = ({
             supply.statues.map((pts, idx) => (
               <div
                 key={`${pts}-${idx}`}
-                className={`shrink-0 transition-transform ${
+                onMouseEnter={(e) => showTooltip({ kind: 'statue', points: pts }, e)}
+                onMouseMove={moveTooltip}
+                onMouseLeave={hideTooltip}
+                className={`shrink-0 transition-transform cursor-help ${
                   idx === 0 ? 'scale-105 ring-2 ring-amber-400 rounded-lg' : 'opacity-75'
                 }`}
-                title={idx === 0 ? `下一座可獲得：${pts}分` : `${pts}分招財貓雕像`}
               >
                 <ManekiNekoStatueSVG points={pts} size={32} />
               </div>
@@ -244,6 +252,11 @@ export const SupplyBoard: React.FC<SupplyBoardProps> = ({
                 type="button"
                 disabled={!clickable}
                 onClick={() => clickable && onClaimTile(def.id)}
+                onMouseEnter={(e) =>
+                  showTooltip({ kind: 'tile', defId: def.id, points: def.basePoints }, e)
+                }
+                onMouseMove={moveTooltip}
+                onMouseLeave={hideTooltip}
                 style={
                   available && fam && !clickable
                     ? { borderColor: fam.borderColor, backgroundColor: `${fam.lightBg}70` }
@@ -316,6 +329,14 @@ export const SupplyBoard: React.FC<SupplyBoardProps> = ({
                 type="button"
                 disabled={!clickable}
                 onClick={() => clickable && onClaimTile(def.id)}
+                onMouseEnter={(e) =>
+                  showTooltip(
+                    { kind: 'tile', defId: def.id, points: topPts ?? 0, remaining: stack.length },
+                    e
+                  )
+                }
+                onMouseMove={moveTooltip}
+                onMouseLeave={hideTooltip}
                 style={
                   available && fam && !clickable
                     ? { borderColor: fam.borderColor, backgroundColor: `${fam.lightBg}70` }
@@ -389,6 +410,11 @@ export const SupplyBoard: React.FC<SupplyBoardProps> = ({
                 type="button"
                 disabled={!clickable}
                 onClick={() => clickable && onClaimTile(def.id)}
+                onMouseEnter={(e) =>
+                  showTooltip({ kind: 'tile', defId: def.id, points: 0, remaining: count }, e)
+                }
+                onMouseMove={moveTooltip}
+                onMouseLeave={hideTooltip}
                 className={`relative rounded-xl p-2 border transition-all flex flex-col items-center justify-between gap-1 ${
                   !available
                     ? 'bg-stone-100/70 border-stone-200 opacity-40 cursor-not-allowed'
@@ -478,7 +504,10 @@ export const SupplyBoard: React.FC<SupplyBoardProps> = ({
           (ic) => (
             <div
               key={ic}
-              className="flex items-center gap-1.5 bg-[#FDF9F1] rounded-lg px-2 py-1 border border-[#EFE3CE]"
+              onMouseEnter={(e) => showTooltip({ kind: 'icon', icon: ic }, e)}
+              onMouseMove={moveTooltip}
+              onMouseLeave={hideTooltip}
+              className="flex items-center gap-1.5 bg-[#FDF9F1] hover:bg-amber-50 rounded-lg px-2 py-1 border border-[#EFE3CE] cursor-help"
             >
               <BoardIconSVG icon={ic} size={22} />
               <div className="min-w-0">

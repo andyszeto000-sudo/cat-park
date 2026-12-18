@@ -11,6 +11,7 @@ import {
   LogOut,
   ZoomOut,
   ZoomIn,
+  BookOpen,
 } from 'lucide-react';
 import {
   chooseAIExpansion,
@@ -32,12 +33,16 @@ import { GameState, PlayerConfig } from './game/types';
 import { RoomSnapshot, socketClient } from './multiplayer/socketAdapter';
 import { TileArtSVG } from './components/CatIllustrations';
 import { GameOverModal } from './components/GameOverModal';
+import { HoverTooltipProvider, useHoverTooltip } from './components/HoverInfoTooltip';
 import { OnlineRoomLobby } from './components/OnlineRoomLobby';
 import { ParkBoard } from './components/ParkBoard';
+import { RulebookModal } from './components/RulebookModal';
 import { SetupScreen } from './components/SetupScreen';
 import { SupplyBoard } from './components/SupplyBoard';
 
-export function App() {
+function CatParkApp() {
+  const { showTooltip, moveTooltip, hideTooltip } = useHoverTooltip();
+  const [showRulebook, setShowRulebook] = useState<boolean>(false);
   const [lastConfigs, setLastConfigs] = useState<PlayerConfig[] | null>(null);
   const [lastAchievementsEnabled, setLastAchievementsEnabled] = useState<boolean>(true);
   const [localGameState, setLocalGameState] = useState<GameState | null>(null);
@@ -293,11 +298,15 @@ export function App() {
 
   if (!gameState || !currentPlayer || !viewedPlayer) {
     return (
-      <SetupScreen
-        onStartGame={handleStartLocalGame}
-        onCreateOnlineRoom={handleCreateOnlineRoom}
-        onJoinOnlineRoom={handleJoinOnlineRoom}
-      />
+      <>
+        <SetupScreen
+          onStartGame={handleStartLocalGame}
+          onCreateOnlineRoom={handleCreateOnlineRoom}
+          onJoinOnlineRoom={handleJoinOnlineRoom}
+          onOpenRulebook={() => setShowRulebook(true)}
+        />
+        {showRulebook && <RulebookModal onClose={() => setShowRulebook(false)} />}
+      </>
     );
   }
 
@@ -466,6 +475,15 @@ export function App() {
 
           {/* Utility Buttons */}
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowRulebook(true)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 text-xs font-extrabold transition-colors cursor-pointer"
+              title="開啟詳細遊戲說明書"
+            >
+              <BookOpen size={15} />
+              <span>說明書</span>
+            </button>
             {onlineRoom ? (
               <>
                 <button
@@ -551,13 +569,27 @@ export function App() {
             </div>
           )}
 
-          {/* Active Reward Alert Bar */}
-          {isHumanTurn && activeReward && (
-            <div className="bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-2xl px-4 py-3 shadow-md flex items-center justify-between gap-3">
-              <div className="text-sm font-extrabold">
-                {activeReward.type === 'expansion'
-                  ? '🗺️ 觸發【土地擴建】！請在右側選擇土地牌堆 A/B，再點擊下方公園的虛線空位放置！'
-                  : `🎁 觸發【${ICON_META[activeReward.sourceIcon].name}】！請在右側中央供應區點擊領取 1 張板塊（剩餘 ${gameState.pendingRewards.length} 個獎勵）`}
+          {/* Active Reward Alert Bar (shows ALL pending rewards — claimable in any order!) */}
+          {isHumanTurn && gameState.pendingRewards.length > 0 && (
+            <div className="bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-2xl px-4 py-3 shadow-md flex items-center justify-between gap-3 flex-wrap">
+              <div className="text-sm font-extrabold flex items-center gap-1.5 flex-wrap">
+                <span>🎁 待領取獎勵（可自由選擇先後順序）：</span>
+                {gameState.pendingRewards.map((r, i) => (
+                  <span
+                    key={i}
+                    className="px-2 py-0.5 rounded-full bg-white/20 border border-white/40 text-xs font-black"
+                  >
+                    {r.type === 'expansion'
+                      ? '🗺️ 土地擴建 (4×4)'
+                      : `${ICON_META[r.sourceIcon].name}（${
+                          r.maxTier === 'enclosure'
+                            ? '可領三級以下'
+                            : r.maxTier === 'house'
+                              ? '可領二級以下'
+                              : '一級綠化'
+                        }）`}
+                  </span>
+                ))}
               </div>
               {viewedPlayerIndex !== gameState.currentPlayerIndex && (
                 <button
@@ -626,7 +658,9 @@ export function App() {
                 rotation={rotation}
                 flippedX={flippedX}
                 flippedY={flippedY}
-                expansionMode={activeReward?.type === 'expansion'}
+                expansionMode={
+                  isHumanTurn && gameState.pendingRewards.some((r) => r.type === 'expansion')
+                }
                 selectedExpansionPile={selectedExpansionPile}
                 onPlaceTile={handlePlaceTile}
                 onSelectExpansionSlot={handleSelectExpansionSlot}
@@ -720,6 +754,11 @@ export function App() {
                     <div
                       key={tile.instanceId}
                       draggable={isViewingActiveHuman && !activeReward}
+                      onMouseEnter={(e) =>
+                        showTooltip({ kind: 'tile', defId: tile.defId, points: tile.points }, e)
+                      }
+                      onMouseMove={moveTooltip}
+                      onMouseLeave={hideTooltip}
                       onDragStart={(e) => {
                         if (!isViewingActiveHuman || activeReward) return;
                         if (selectedTileId !== tile.instanceId) {
@@ -808,7 +847,7 @@ export function App() {
             supply={gameState.supply}
             activeAchievements={gameState.activeAchievements}
             viewedPlayer={viewedPlayer}
-            activeReward={activeReward}
+            pendingRewards={gameState.pendingRewards}
             isHumanTurn={isHumanTurn}
             selectedExpansionPile={selectedExpansionPile}
             onClaimTile={handleClaimTile}
@@ -816,6 +855,9 @@ export function App() {
           />
         </aside>
       </main>
+
+      {/* Rulebook Pop-up Modal */}
+      {showRulebook && <RulebookModal onClose={() => setShowRulebook(false)} />}
 
       {/* Victory & Score Breakdown Modal */}
       {gameState.phase === 'finished' && showGameOverModal && (
@@ -840,6 +882,14 @@ export function App() {
         />
       )}
     </div>
+  );
+}
+
+export function App() {
+  return (
+    <HoverTooltipProvider>
+      <CatParkApp />
+    </HoverTooltipProvider>
   );
 }
 

@@ -789,13 +789,55 @@ export function applyPlaceTile(
 }
 
 /**
- * Resolve the front-most pending tile reward.
+ * Return the highest tile tier currently claimable across ALL pending tile rewards.
+ */
+export function getHighestPendingTileTier(pendingRewards: PendingReward[]): TileCategory | null {
+  const rank: Record<TileCategory, number> = { green: 1, house: 2, enclosure: 3 };
+  let best: TileCategory | null = null;
+  for (const r of pendingRewards) {
+    if (r.type === 'tile') {
+      if (!best || rank[r.maxTier] > rank[best]) {
+        best = r.maxTier;
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Find the index of the LOWEST-tier pending tile reward that can legally claim `defId`.
+ * This guarantees that if a player has both a Tier-3 (catnip) and Tier-2 (litter box) reward
+ * and chooses to claim a Tier-2 house first, it consumes the Tier-2 reward and keeps the Tier-3 reward!
+ */
+export function findBestMatchingTileRewardIndex(
+  pendingRewards: PendingReward[],
+  supply: SupplyState,
+  defId: string
+): number {
+  const rank: Record<TileCategory, number> = { green: 1, house: 2, enclosure: 3 };
+  let bestIdx = -1;
+  let bestRank = Infinity;
+
+  for (let i = 0; i < pendingRewards.length; i++) {
+    const r = pendingRewards[i];
+    if (r.type !== 'tile') continue;
+    if (!canClaimTile(supply, defId, r.maxTier)) continue;
+    if (rank[r.maxTier] < bestRank) {
+      bestRank = rank[r.maxTier];
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}
+
+/**
+ * Resolve any matching pending tile reward (automatically consuming the lowest eligible tier
+ * so players can freely claim Tier 2 before Tier 3 or in any order they like!).
  */
 export function applyClaimTileReward(state: GameState, defId: string): GameState {
   if (state.phase !== 'playing' || state.pendingRewards.length === 0) return state;
-  const reward = state.pendingRewards[0];
-  if (reward.type !== 'tile') return state;
-  if (!canClaimTile(state.supply, defId, reward.maxTier)) return state;
+  const rewardIdx = findBestMatchingTileRewardIndex(state.pendingRewards, state.supply, defId);
+  if (rewardIdx === -1) return state;
 
   const def = TILE_MAP[defId];
   const newSupply: SupplyState = {
@@ -830,13 +872,15 @@ export function applyClaimTileReward(state: GameState, defId: string): GameState
     hand: [...player.hand, newTile],
   };
 
+  const remainingRewards = state.pendingRewards.filter((_, idx) => idx !== rewardIdx);
+
   const nextState: GameState = {
     ...state,
     players: state.players.map((p, i) =>
       i === state.currentPlayerIndex ? updatedPlayer : p
     ),
     supply: newSupply,
-    pendingRewards: state.pendingRewards.slice(1),
+    pendingRewards: remainingRewards,
     nextInstanceSeq: state.nextInstanceSeq + 1,
     logs: appendLog(
       state,
@@ -849,7 +893,7 @@ export function applyClaimTileReward(state: GameState, defId: string): GameState
 }
 
 /**
- * Resolve the front-most pending expansion reward.
+ * Resolve any pending expansion reward (players can resolve expansions & tile claims in any order!).
  */
 export function applyClaimExpansion(
   state: GameState,
@@ -858,8 +902,8 @@ export function applyClaimExpansion(
   by: number
 ): GameState {
   if (state.phase !== 'playing' || state.pendingRewards.length === 0) return state;
-  const reward = state.pendingRewards[0];
-  if (reward.type !== 'expansion') return state;
+  const rewardIdx = state.pendingRewards.findIndex((r) => r.type === 'expansion');
+  if (rewardIdx === -1) return state;
 
   const pile = state.supply.expansionPiles[pileIndex];
   if (!pile || pile.length === 0) return state;
@@ -887,6 +931,8 @@ export function applyClaimExpansion(
     ],
   };
 
+  const remainingRewards = state.pendingRewards.filter((_, idx) => idx !== rewardIdx);
+
   const nextState: GameState = {
     ...state,
     players: state.players.map((p, i) =>
@@ -896,7 +942,7 @@ export function applyClaimExpansion(
       ...state.supply,
       expansionPiles: newPiles,
     },
-    pendingRewards: state.pendingRewards.slice(1),
+    pendingRewards: remainingRewards,
     logs: appendLog(
       state,
       updatedPlayer,
