@@ -9,7 +9,9 @@ import {
 } from './catalog';
 import {
   canClaimTile,
+  canPlaceMonorailTowerAt,
   getAchievementProgress,
+  getCellBoardInfo,
   getOccupiedCellSet,
   getValidExpansionSlots,
   validatePlacement,
@@ -235,20 +237,18 @@ export function chooseAIPlacement(state: GameState): AIPlacementChoice | null {
           }
 
           // 2b. Extension Pack Monorail bridge bonus when placing a Green Area tile!
-          if (state.extensionEnabled && def.category === 'green' && state.supply.monorailCars.length > 0) {
+          if (
+            state.extensionEnabled &&
+            def.category === 'green' &&
+            player.monorailTowers.length > 0 &&
+            state.supply.monorailCars.length > 0
+          ) {
             const topMonoPts = state.supply.monorailCars[0];
-            let bridgesFound = 0;
-            for (const cell of check.worldCells) {
-              for (const t of player.monorailTowers) {
-                const dx = Math.abs(t[0] - cell[0]);
-                const dy = Math.abs(t[1] - cell[1]);
-                if ((dx === 3 && dy === 0) || (dx === 0 && dy === 3)) {
-                  bridgesFound++;
-                }
-              }
-            }
-            if (bridgesFound > 0) {
-              score += topMonoPts * 3.2;
+            const canBridge = check.worldCells.some(([cx, cy]) =>
+              canPlaceMonorailTowerAt(player, cx, cy, state.supply.monorailCars.length)
+            );
+            if (canBridge) {
+              score += topMonoPts * 3.8;
             }
           }
 
@@ -365,6 +365,36 @@ export function chooseAITileReward(state: GameState, maxTier: TileCategory): str
     }
   }
   return availGreen[0].id;
+}
+
+/**
+ * Extension Pack AI: pick the best eligible cell on a newly placed green tile for the next Monorail Tower.
+ */
+export function chooseAIMonorailTower(state: GameState, eligibleCells: Coord[]): Coord | null {
+  if (eligibleCells.length === 0) return null;
+  const player = state.players[state.currentPlayerIndex];
+
+  // Score each candidate by how many valid 3-step extensions stay within/near park boards
+  let best = eligibleCells[0];
+  let bestScore = -1;
+  const dirs: Coord[] = [
+    [3, 0],
+    [-3, 0],
+    [0, 3],
+    [0, -3],
+  ];
+  for (const cell of eligibleCells) {
+    let s = 0;
+    for (const [dx, dy] of dirs) {
+      if (getCellBoardInfo(player, cell[0] + dx, cell[1] + dy)) s += 2;
+      else if (cell[1] + dy <= 3) s += 1; // Potential future expansion above/sideways
+    }
+    if (s > bestScore) {
+      bestScore = s;
+      best = cell;
+    }
+  }
+  return best;
 }
 
 /**

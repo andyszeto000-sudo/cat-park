@@ -8,12 +8,14 @@ import {
   applyClaimTileReward,
   applyExchangeBigCat,
   applyPassTurn,
+  applyPlaceMonorailTower,
   applyPlaceTile,
   createInitialGameState,
 } from '../src/game/engine';
 import {
   chooseAIBigCatExchange,
   chooseAIExpansion,
+  chooseAIMonorailTower,
   chooseAIPlacement,
   chooseAITileReward,
 } from '../src/game/ai';
@@ -114,6 +116,9 @@ function scheduleAITurnIfNeeded(room: InternalRoom) {
         if (exp) {
           nextState = applyClaimExpansion(nextState, exp.pileIndex, exp.bx, exp.by);
         }
+      } else if (rew.type === 'monorail_tower') {
+        const cell = chooseAIMonorailTower(nextState, rew.eligibleCells);
+        nextState = applyPlaceMonorailTower(nextState, cell);
       } else {
         const defId = chooseAITileReward(nextState, rew.maxTier);
         if (defId) {
@@ -490,6 +495,9 @@ io.on('connection', (socket) => {
           action.greenInstanceId,
           action.houseInstanceId
         );
+        break;
+      case 'PLACE_MONORAIL_TOWER':
+        nextState = applyPlaceMonorailTower(nextState, action.cell);
         break;
     }
 

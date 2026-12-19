@@ -10,7 +10,11 @@ import {
   X,
 } from 'lucide-react';
 import { BOARD_TEMPLATE_MAP, ICON_META, TILE_MAP } from '../game/catalog';
-import { getValidExpansionSlots, validatePlacement } from '../game/engine';
+import {
+  getNextMonorailTargetCells,
+  getValidExpansionSlots,
+  validatePlacement,
+} from '../game/engine';
 import { getBoundingBox } from '../game/geometry';
 import { Coord, PlacedParkArea, PlayerState, TileInstance } from '../game/types';
 import { BoardIconSVG, ManekiNekoStatueSVG, TileArtSVG } from './CatIllustrations';
@@ -28,11 +32,15 @@ interface ParkBoardProps {
   selectedExpansionPile: 0 | 1;
   onPlaceTile: (anchorX: number, anchorY: number) => void;
   onSelectExpansionSlot: (bx: number, by: number) => void;
+  onSelectMonorailTower?: (cell: Coord | null) => void;
   onRotateTile?: () => void;
   onFlipTileX?: () => void;
   cellSize?: number;
   zoomedOut?: boolean;
   maxBoards?: number;
+  extensionEnabled?: boolean;
+  remainingMonorailCars?: number;
+  monorailEligibleCells?: Coord[];
 }
 
 export const ParkBoard: React.FC<ParkBoardProps> = ({
@@ -43,11 +51,15 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
   expansionMode,
   onPlaceTile,
   onSelectExpansionSlot,
+  onSelectMonorailTower,
   onRotateTile,
   onFlipTileX,
   cellSize = 54,
   zoomedOut = false,
   maxBoards = 4,
+  extensionEnabled = false,
+  remainingMonorailCars = 0,
+  monorailEligibleCells = [],
 }) => {
   const [hoverCell, setHoverCell] = useState<Coord | null>(null);
   // Auto-detect phone / iPad / touch screen -> ALWAYS require explicit "確認放置" button!
@@ -105,6 +117,16 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
   const validExpansionSlots = useMemo(
     () => (expansionMode && isInteractive ? getValidExpansionSlots(player, maxBoards) : []),
     [expansionMode, isInteractive, player, maxBoards]
+  );
+
+  const isPickingMonorailTower = isInteractive && monorailEligibleCells.length > 0;
+
+  const nextMonorailTargets = useMemo(
+    () =>
+      extensionEnabled
+        ? getNextMonorailTargetCells(player, remainingMonorailCars)
+        : [],
+    [extensionEnabled, player, remainingMonorailCars]
   );
 
   // Compute macro-grid bounds including existing boards AND expansion slots
@@ -317,7 +339,23 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
       {/* Hover Feedback & Confirm Mode Toggle Banner */}
       <div className="mb-2 min-h-[28px] w-full flex items-center justify-between gap-2 flex-wrap">
         <div className="flex-1 flex items-center justify-center">
-        {expansionMode && isInteractive ? (
+        {isPickingMonorailTower ? (
+          <div className="px-3 py-1 rounded-full bg-orange-100 border border-orange-400 text-orange-950 text-xs font-bold flex items-center gap-2 flex-wrap justify-center">
+            <span>
+              🗼 請點選剛放置的綠色設施上閃爍的格子來架設單軌支柱塔
+              {player.monorailTowers.length > 0 ? '（自動接續末端塔連通單軌！）' : '（單軌起點塔）'}
+            </span>
+            {onSelectMonorailTower && (
+              <button
+                type="button"
+                onClick={() => onSelectMonorailTower(null)}
+                className="px-2 py-0.5 rounded-lg bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-[11px] font-extrabold cursor-pointer"
+              >
+                略過不立塔
+              </button>
+            )}
+          </div>
+        ) : expansionMode && isInteractive ? (
           <div className="px-3 py-1 rounded-full bg-amber-100 border border-amber-400 text-amber-900 text-xs font-bold flex items-center gap-1.5 animate-pulse">
             <span>🗺️</span>
             <span>請點擊下方虛線空格，可自由向上及左右擴建新 4×4 土地（最多 {maxBoards} 塊，不可往入口下方延伸）</span>
@@ -593,12 +631,22 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
               );
             })}
 
-            {/* Monorail Towers */}
+            {/* Monorail Towers (highlight latest/head tower with golden ring) */}
             {player.monorailTowers.map(([tx, ty], idx) => {
               const cx = (tx - originGx + 0.5) * effectiveCellSize;
               const cy = (ty - originGy + 0.5) * effectiveCellSize;
+              const isHead = idx === player.monorailTowers.length - 1;
               return (
                 <g key={`tower-${idx}`} transform={`translate(${cx}, ${cy})`}>
+                  {isHead && (
+                    <circle
+                      r={Math.max(11, effectiveCellSize * 0.28)}
+                      fill="none"
+                      stroke="#FACC15"
+                      strokeWidth="2.2"
+                      strokeDasharray="3 2"
+                    />
+                  )}
                   <circle
                     r={Math.max(7, effectiveCellSize * 0.19)}
                     fill="#FFF7ED"
@@ -609,8 +657,66 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
                 </g>
               );
             })}
+
+            {/* Subtle target guide rings showing valid next 3-step monorail extension cells */}
+            {isInteractive &&
+              !isPickingMonorailTower &&
+              nextMonorailTargets.map(([gx, gy], idx) => {
+                const cx = (gx - originGx + 0.5) * effectiveCellSize;
+                const cy = (gy - originGy + 0.5) * effectiveCellSize;
+                return (
+                  <g key={`mono-target-${idx}`} transform={`translate(${cx}, ${cy})`} opacity="0.72">
+                    <circle
+                      r={Math.max(9, effectiveCellSize * 0.26)}
+                      fill="#FFF7ED"
+                      fillOpacity="0.45"
+                      stroke="#F97316"
+                      strokeWidth="1.6"
+                      strokeDasharray="3 2"
+                    />
+                    <text
+                      x={0}
+                      y={3.5}
+                      textAnchor="middle"
+                      fontSize={Math.max(9, effectiveCellSize * 0.22)}
+                      fontWeight="900"
+                      fill="#C2410C"
+                    >
+                      🚝
+                    </text>
+                  </g>
+                );
+              })}
           </svg>
         )}
+
+        {/* 2c. Interactive Monorail Tower Picker Buttons on Newly Placed Green Tile */}
+        {isPickingMonorailTower &&
+          onSelectMonorailTower &&
+          monorailEligibleCells.map(([gx, gy], idx) => {
+            const left = (gx - originGx) * effectiveCellSize + 3;
+            const top = (gy - originGy) * effectiveCellSize + 3;
+            const size = effectiveCellSize - 6;
+            const willBridge = player.monorailTowers.length > 0;
+            return (
+              <button
+                key={`pick-tower-${idx}`}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectMonorailTower([gx, gy]);
+                }}
+                style={{ left, top, width: size, height: size }}
+                className="absolute z-40 rounded-xl bg-orange-500/90 hover:bg-orange-600 active:scale-95 text-white border-2 border-yellow-200 shadow-lg flex flex-col items-center justify-center animate-pulse-ring cursor-pointer"
+                title={willBridge ? '點此立塔並連通高空單軌列車！' : '點此架設單軌起點支柱塔'}
+              >
+                <span className="text-sm leading-none">{willBridge ? '🚝' : '🗼'}</span>
+                <span className="text-[9px] font-black leading-tight mt-0.5">
+                  {willBridge ? '連軌' : '立塔'}
+                </span>
+              </button>
+            );
+          })}
 
         {/* 3. Render Ghost Hover Projection (Green = Valid / Red = Invalid) */}
         {isInteractive && selectedTile && !expansionMode && previewAnchor && validation && (

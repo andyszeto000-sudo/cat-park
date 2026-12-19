@@ -16,6 +16,7 @@ import {
 import {
   chooseAIBigCatExchange,
   chooseAIExpansion,
+  chooseAIMonorailTower,
   chooseAIPlacement,
   chooseAITileReward,
 } from './game/ai';
@@ -25,13 +26,14 @@ import {
   applyClaimTileReward,
   applyExchangeBigCat,
   applyPassTurn,
+  applyPlaceMonorailTower,
   applyPlaceTile,
   calculateScore,
   createInitialGameState,
   hasAnyLegalMove,
 } from './game/engine';
 import { transformCells } from './game/geometry';
-import { GameState, PlayerConfig } from './game/types';
+import { Coord, GameState, PlayerConfig } from './game/types';
 import { RoomSnapshot, socketClient } from './multiplayer/socketAdapter';
 import { TileArtSVG } from './components/CatIllustrations';
 import { GameOverModal } from './components/GameOverModal';
@@ -244,6 +246,9 @@ function CatParkApp() {
             if (expChoice) {
               return applyClaimExpansion(prev, expChoice.pileIndex, expChoice.bx, expChoice.by);
             }
+          } else if (rew.type === 'monorail_tower') {
+            const cell = chooseAIMonorailTower(prev, rew.eligibleCells);
+            return applyPlaceMonorailTower(prev, cell);
           } else {
             const defId = chooseAITileReward(prev, rew.maxTier);
             if (defId) {
@@ -396,6 +401,18 @@ function CatParkApp() {
       setLocalGameState((prev) =>
         prev ? applyClaimExpansion(prev, selectedExpansionPile, bx, by) : prev
       );
+    }
+  };
+
+  const handleSelectMonorailTower = (cell: Coord | null) => {
+    if (isOnlineMode) {
+      socketClient.sendAction({
+        type: 'PLACE_MONORAIL_TOWER',
+        playerId: currentPlayer.id,
+        cell,
+      });
+    } else {
+      setLocalGameState((prev) => (prev ? applyPlaceMonorailTower(prev, cell) : prev));
     }
   };
 
@@ -647,13 +664,15 @@ function CatParkApp() {
                   >
                     {r.type === 'expansion'
                       ? '🗺️ 土地擴建 (4×4)'
-                      : `${ICON_META[r.sourceIcon].name}（${
-                          r.maxTier === 'enclosure'
-                            ? '可領三級以下'
-                            : r.maxTier === 'house'
-                              ? '可領二級以下'
-                              : '一級綠化'
-                        }）`}
+                      : r.type === 'monorail_tower'
+                        ? '🗼 選擇綠化格架設單軌塔'
+                        : `${ICON_META[r.sourceIcon].name}（${
+                            r.maxTier === 'enclosure'
+                              ? '可領三級以下'
+                              : r.maxTier === 'house'
+                                ? '可領二級以下'
+                                : '一級綠化'
+                          }）`}
                   </span>
                 ))}
               </div>
@@ -732,11 +751,20 @@ function CatParkApp() {
                 selectedExpansionPile={selectedExpansionPile}
                 onPlaceTile={handlePlaceTile}
                 onSelectExpansionSlot={handleSelectExpansionSlot}
+                onSelectMonorailTower={handleSelectMonorailTower}
                 onRotateTile={handleRotate}
                 onFlipTileX={handleFlipX}
                 cellSize={viewedPlayer.boards.length >= 3 ? 48 : 56}
                 zoomedOut={isZoomedOut}
                 maxBoards={gameState.maxBoardsPerPlayer}
+                extensionEnabled={gameState.extensionEnabled}
+                remainingMonorailCars={gameState.supply.monorailCars.length}
+                monorailEligibleCells={
+                  isViewingActiveHuman
+                    ? (gameState.pendingRewards.find((r) => r.type === 'monorail_tower')
+                        ?.eligibleCells ?? [])
+                    : []
+                }
               />
             </div>
           </div>

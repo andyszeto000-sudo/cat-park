@@ -108,7 +108,8 @@ export interface ClaimedAchievement {
 }
 export type PendingReward =
   | { type: 'tile'; maxTier: TileCategory; sourceIcon: BoardIconType }
-  | { type: 'expansion'; sourceIcon: 'construction_fence' };
+  | { type: 'expansion'; sourceIcon: 'construction_fence' }
+  | { type: 'monorail_tower'; eligibleCells: Coord[] };
 
 export interface PlayerConfig {
   id: string;
@@ -230,4 +231,9 @@ export type GameAction =
       bigCatDefId: string;
       greenInstanceId: string;
       houseInstanceId: string;
+    }
+  | {
+      type: 'PLACE_MONORAIL_TOWER';
+      playerId: string;
+      cell: Coord | null; // null = skip placing a tower on this green tile
     };

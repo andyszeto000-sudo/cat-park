@@ -314,12 +314,18 @@ export function hasAnyLegalMove(player: PlayerState): boolean {
 /**
  * Valid macro-grid (bx, by) coordinates where a new 4x4 Park Area can be attached.
  * Rules:
- * - Max 4 boards total (can freely expand upward, left, or right — not restricted to 2x2!)
+ * - Base game: max 4 boards total.
+ * - Extension Pack: max 5 boards total, BUT the 5th board can ONLY be expanded
+ *   after all first 4 boards are completely filled (all 4 have Golden Maneki-neko Statues)!
  * - Cannot extend below the starting board (by <= 0)
  * - Orthogonally adjacent to at least one existing board
  */
 export function getValidExpansionSlots(player: PlayerState, maxBoards = 4): Coord[] {
   if (player.boards.length >= maxBoards) return [];
+  // Extension Pack rule: 5th board is locked until all 4 boards are completely finished!
+  if (player.boards.length === 4 && !player.boards.every((b) => b.statuePoints !== null)) {
+    return [];
+  }
 
   const existing = new Set(player.boards.map((b) => `${b.bx},${b.by}`));
   const candidates = new Map<string, Coord>();
@@ -644,7 +650,96 @@ function advanceTurn(state: GameState): GameState {
 }
 
 /**
- * Remove any pending rewards that cannot possibly be fulfilled (e.g., expansion when already 4 boards or empty piles, or empty supply).
+ * Return all global cells currently occupied by existing monorail towers or spanned by monorail tracks.
+ */
+export function getOccupiedMonorailTrackCells(player: PlayerState): Set<string> {
+  const used = new Set<string>();
+  for (const [tx, ty] of player.monorailTowers) {
+    used.add(`${tx},${ty}`);
+  }
+  for (const car of player.monorailCars) {
+    const dx = Math.sign(car.to[0] - car.from[0]);
+    const dy = Math.sign(car.to[1] - car.from[1]);
+    for (let step = 0; step <= 3; step++) {
+      used.add(`${car.from[0] + dx * step},${car.from[1] + dy * step}`);
+    }
+  }
+  return used;
+}
+
+/**
+ * Check if a candidate cell [gx, gy] can legally receive the NEXT monorail tower:
+ * - If player has 0 towers: ANY cell on a newly placed green tile is valid (starts the monorail!).
+ * - If player already has >= 1 tower: MUST extend continuously from the LAST tower at exact
+ *   orthogonal distance 3 (no loops, no reconnecting to existing towers, no crossing existing track!).
+ */
+export function canPlaceMonorailTowerAt(
+  player: PlayerState,
+  gx: number,
+  gy: number,
+  remainingMonorailCarsCount: number
+): boolean {
+  const usedTrackCells = getOccupiedMonorailTrackCells(player);
+  if (usedTrackCells.has(`${gx},${gy}`)) return false;
+
+  if (player.monorailTowers.length === 0) {
+    return true;
+  }
+
+  // Must have at least 1 monorail car left to bridge to the next tower
+  if (remainingMonorailCarsCount <= 0) return false;
+
+  const lastTower = player.monorailTowers[player.monorailTowers.length - 1];
+  const dx = gx - lastTower[0];
+  const dy = gy - lastTower[1];
+  const isThreeApart =
+    (Math.abs(dx) === 3 && dy === 0) || (Math.abs(dy) === 3 && dx === 0);
+  if (!isThreeApart) return false;
+
+  // Ensure the 2 intermediate cells + destination cell do NOT touch/cross any existing tower or track (no loops!)
+  const stepX = Math.sign(dx);
+  const stepY = Math.sign(dy);
+  for (let step = 1; step <= 3; step++) {
+    const cx = lastTower[0] + stepX * step;
+    const cy = lastTower[1] + stepY * step;
+    if (usedTrackCells.has(`${cx},${cy}`)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+/**
+ * Compute all global cells on the player's boards that would be valid NEXT monorail tower targets
+ * (used for subtle visual guide rings on the ParkBoard).
+ */
+export function getNextMonorailTargetCells(
+  player: PlayerState,
+  remainingMonorailCarsCount: number
+): Coord[] {
+  if (player.monorailTowers.length === 0 || remainingMonorailCarsCount <= 0) return [];
+  const lastTower = player.monorailTowers[player.monorailTowers.length - 1];
+  const dirs: Coord[] = [
+    [3, 0],
+    [-3, 0],
+    [0, 3],
+    [0, -3],
+  ];
+  const targets: Coord[] = [];
+  for (const [dx, dy] of dirs) {
+    const tx = lastTower[0] + dx;
+    const ty = lastTower[1] + dy;
+    if (!getCellBoardInfo(player, tx, ty)) continue;
+    if (canPlaceMonorailTowerAt(player, tx, ty, remainingMonorailCarsCount)) {
+      targets.push([tx, ty]);
+    }
+  }
+  return targets;
+}
+
+/**
+ * Remove any pending rewards that cannot possibly be fulfilled (e.g., expansion when already 4/5 boards or empty piles, or empty supply).
  */
 function pruneUnfulfillableRewards(state: GameState): GameState {
   const player = state.players[state.currentPlayerIndex];
@@ -655,12 +750,21 @@ function pruneUnfulfillableRewards(state: GameState): GameState {
       const hasPile =
         state.supply.expansionPiles[0].length > 0 ||
         state.supply.expansionPiles[1].length > 0;
-      const canExpand =
-        player.boards.length +
-          validRewards.filter((x) => x.type === 'expansion').length <
-        state.maxBoardsPerPlayer;
+      const plannedExpansions = validRewards.filter((x) => x.type === 'expansion').length;
+      const nextBoardCount = player.boards.length + plannedExpansions;
+      // Extension Pack: cannot expand to 5th board until first 4 boards are ALL completely filled!
+      const blockedBy4thBoardRule =
+        nextBoardCount === 4 && !player.boards.every((b) => b.statuePoints !== null);
+      const canExpand = nextBoardCount < state.maxBoardsPerPlayer && !blockedBy4thBoardRule;
       if (hasPile && canExpand) {
         validRewards.push(r);
+      }
+    } else if (r.type === 'monorail_tower') {
+      const stillValid = r.eligibleCells.filter(([gx, gy]) =>
+        canPlaceMonorailTowerAt(player, gx, gy, state.supply.monorailCars.length)
+      );
+      if (stillValid.length > 0) {
+        validRewards.push({ type: 'monorail_tower', eligibleCells: stillValid });
       }
     } else {
       if (hasAvailableTileForTier(state.supply, r.maxTier)) {
@@ -713,75 +817,13 @@ export function applyPlaceTile(
   const updatedHand = player.hand.filter((t) => t.instanceId !== instanceId);
   const updatedPlaced = [...player.placedTiles, newPlaced];
 
-  // Extension Pack: Monorail Tower & Elevated Monorail Car when placing a Green Area tile!
-  let updatedTowers = [...player.monorailTowers];
-  let updatedCars = [...player.monorailCars];
-  let remainingMonorailCars = [...state.supply.monorailCars];
-  let monorailMsg = '';
-
   const tileDef = TILE_MAP[tile.defId];
-  if (state.extensionEnabled && tileDef.category === 'green') {
-    const existingTowerKeys = new Set(updatedTowers.map(([tx, ty]) => `${tx},${ty}`));
-    const pairKey = (a: Coord, b: Coord) =>
-      a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])
-        ? `${a[0]},${a[1]}|${b[0]},${b[1]}`
-        : `${b[0]},${b[1]}|${a[0]},${a[1]}`;
-    const existingCarPairs = new Set(updatedCars.map((c) => pairKey(c.from, c.to)));
-
-    // Pick the cell on this green tile that forms the most new 3-step orthogonal monorail bridges!
-    let chosenCell: Coord = validation.worldCells[0];
-    let bestConnections: Coord[] = [];
-
-    for (const cell of validation.worldCells) {
-      if (existingTowerKeys.has(`${cell[0]},${cell[1]}`)) continue;
-      const matches: Coord[] = [];
-      for (const t of updatedTowers) {
-        const dx = Math.abs(t[0] - cell[0]);
-        const dy = Math.abs(t[1] - cell[1]);
-        const isThreeApart = (dx === 3 && dy === 0) || (dx === 0 && dy === 3);
-        if (isThreeApart && !existingCarPairs.has(pairKey(cell, t))) {
-          matches.push(t);
-        }
-      }
-      if (matches.length > bestConnections.length) {
-        bestConnections = matches;
-        chosenCell = cell;
-      }
-    }
-
-    if (!existingTowerKeys.has(`${chosenCell[0]},${chosenCell[1]}`)) {
-      updatedTowers.push(chosenCell);
-      if (bestConnections.length > 0 && remainingMonorailCars.length > 0) {
-        const gainedCarPts: number[] = [];
-        for (const targetTower of bestConnections) {
-          if (remainingMonorailCars.length === 0) break;
-          const pts = remainingMonorailCars[0];
-          remainingMonorailCars = remainingMonorailCars.slice(1);
-          const car: MonorailCar = {
-            id: `mono-${state.nextInstanceSeq}-${updatedCars.length}`,
-            from: chosenCell,
-            to: targetTower,
-            points: pts,
-          };
-          updatedCars.push(car);
-          gainedCarPts.push(pts);
-        }
-        if (gainedCarPts.length > 0) {
-          monorailMsg = ` 🚝 連通貓咪高空單軌列車 (+${gainedCarPts.join('、')}分)！`;
-        }
-      } else {
-        monorailMsg = ` 🗼 架設了 1 座單軌支柱塔`;
-      }
-    }
-  }
 
   // Check if any 4x4 board just reached 15/15 filled cells -> award Golden Maneki-neko Statue
   const tempPlayer: PlayerState = {
     ...player,
     hand: updatedHand,
     placedTiles: updatedPlaced,
-    monorailTowers: updatedTowers,
-    monorailCars: updatedCars,
   };
   const occupied = getOccupiedCellSet(tempPlayer);
 
@@ -861,6 +903,29 @@ export function applyPlaceTile(
   );
 
   const pendingRewards: PendingReward[] = [];
+
+  // Extension Pack Rule 1: If player JUST finished all 4 boards (all 4 have statues),
+  // automatically unlock the 5th Park Area expansion!
+  const wasAll4Done =
+    player.boards.length === 4 && player.boards.every((b) => b.statuePoints !== null);
+  const nowAll4Done =
+    updatedBoards.length === 4 && updatedBoards.every((b) => b.statuePoints !== null);
+  const justUnlocked5thBoard = state.extensionEnabled && !wasAll4Done && nowAll4Done;
+  if (justUnlocked5thBoard) {
+    pendingRewards.push({ type: 'expansion', sourceIcon: 'construction_fence' });
+  }
+
+  // Extension Pack Rule 2 & 3: Placing a Green Area tile lets the player freely choose
+  // which eligible cell of that green tile receives the next continuous Monorail Tower!
+  if (state.extensionEnabled && tileDef.category === 'green') {
+    const eligibleTowerCells = validation.worldCells.filter(([gx, gy]) =>
+      canPlaceMonorailTowerAt(updatedPlayer, gx, gy, state.supply.monorailCars.length)
+    );
+    if (eligibleTowerCells.length > 0) {
+      pendingRewards.push({ type: 'monorail_tower', eligibleCells: eligibleTowerCells });
+    }
+  }
+
   for (const item of sortedIcons) {
     if (item.icon === 'construction_fence') {
       pendingRewards.push({ type: 'expansion', sourceIcon: 'construction_fence' });
@@ -877,6 +942,9 @@ export function applyPlaceTile(
     awardedStatueValues.length > 0
       ? ` ✨ 完成土地並獲得 ${awardedStatueValues.map((v) => `${v}分招財貓雕像`).join('、')}！`
       : '';
+  const fifthBoardMsg = justUnlocked5thBoard
+    ? ` 🗺️ 前 4 塊土地全滿！解鎖第 5 塊公園土地擴建！`
+    : '';
   const achMsg =
     newlyAwardedAchMsgs.length > 0
       ? ` 🏆 達成成就：${newlyAwardedAchMsgs.join('、')}！`
@@ -892,7 +960,6 @@ export function applyPlaceTile(
     supply: {
       ...state.supply,
       statues: remainingStatues,
-      monorailCars: remainingMonorailCars,
     },
     activeAchievements: updatedActiveAchievements,
     pendingRewards,
@@ -900,7 +967,7 @@ export function applyPlaceTile(
     logs: appendLog(
       state,
       updatedPlayer,
-      `建造了【${tileDef.name}】${tile.points > 0 ? `(${tile.points}分)` : ''}${iconMsg}${monorailMsg}${statueMsg}${achMsg}`
+      `建造了【${tileDef.name}】${tile.points > 0 ? `(${tile.points}分)` : ''}${iconMsg}${statueMsg}${fifthBoardMsg}${achMsg}`
     ),
   };
 
@@ -1135,6 +1202,112 @@ export function applyPassTurn(state: GameState, preferredGreenDefId?: string): G
   };
 
   return advanceTurn(nextState);
+}
+
+/**
+ * Extension Pack: Place a Monorail Tower on the player's chosen cell of the newly placed Green tile
+ * (or pass cell = null to skip placing a tower).
+ * Automatically bridges an elevated Monorail Car from the previous end-tower if this is tower #2+.
+ * Also re-checks Monorail achievements immediately!
+ */
+export function applyPlaceMonorailTower(state: GameState, cell: Coord | null): GameState {
+  if (state.phase !== 'playing' || state.pendingRewards.length === 0) return state;
+  const rewardIdx = state.pendingRewards.findIndex((r) => r.type === 'monorail_tower');
+  if (rewardIdx === -1) return state;
+
+  const reward = state.pendingRewards[rewardIdx];
+  if (reward.type !== 'monorail_tower') return state;
+
+  const player = state.players[state.currentPlayerIndex];
+  const remainingRewards = state.pendingRewards.filter((_, idx) => idx !== rewardIdx);
+
+  // Player chose to skip placing a tower
+  if (cell === null) {
+    return pruneUnfulfillableRewards({
+      ...state,
+      pendingRewards: remainingRewards,
+      logs: appendLog(state, player, `選擇暫不在這張綠化上架設單軌支柱塔`),
+    });
+  }
+
+  const isEligible = reward.eligibleCells.some(([gx, gy]) => gx === cell[0] && gy === cell[1]);
+  if (!isEligible || !canPlaceMonorailTowerAt(player, cell[0], cell[1], state.supply.monorailCars.length)) {
+    return state;
+  }
+
+  const prevLastTower =
+    player.monorailTowers.length > 0
+      ? player.monorailTowers[player.monorailTowers.length - 1]
+      : null;
+
+  const updatedTowers: Coord[] = [...player.monorailTowers, cell];
+  const updatedCars: MonorailCar[] = [...player.monorailCars];
+  let remainingMonorailCars = [...state.supply.monorailCars];
+  let logText = `🗼 在綠化格上架設了第 1 座單軌起點支柱塔！`;
+
+  if (prevLastTower && remainingMonorailCars.length > 0) {
+    const pts = remainingMonorailCars[0];
+    remainingMonorailCars = remainingMonorailCars.slice(1);
+    updatedCars.push({
+      id: `mono-${state.nextInstanceSeq}-${updatedCars.length}`,
+      from: prevLastTower,
+      to: cell,
+      points: pts,
+    });
+    logText = `🚝 架設單軌支柱塔並連通高空貓咪單軌列車 (+${pts}分)！`;
+  }
+
+  const tempPlayer: PlayerState = {
+    ...player,
+    monorailTowers: updatedTowers,
+    monorailCars: updatedCars,
+  };
+
+  // Re-check achievements (specifically monorail_count!)
+  const newAchievements = [...player.achievements];
+  const newlyAwardedAchMsgs: string[] = [];
+  const updatedActiveAchievements = state.activeAchievements.map((ach) => {
+    if (ach.remainingPoints.length === 0) return ach;
+    if (ach.claimedBy.some((c) => c.playerId === player.id)) return ach;
+    const achDef = ACHIEVEMENT_MAP[ach.defId];
+    if (!achDef) return ach;
+    if (getAchievementProgress(tempPlayer, achDef).met) {
+      const pts = ach.remainingPoints[0];
+      newAchievements.push({ defId: ach.defId, points: pts });
+      newlyAwardedAchMsgs.push(`${achDef.emoji}${achDef.name}(+${pts}分)`);
+      return {
+        ...ach,
+        remainingPoints: ach.remainingPoints.slice(1),
+        claimedBy: [
+          ...ach.claimedBy,
+          { playerId: player.id, playerName: player.name, points: pts },
+        ],
+      };
+    }
+    return ach;
+  });
+
+  const updatedPlayer: PlayerState = {
+    ...tempPlayer,
+    achievements: newAchievements,
+  };
+
+  const achMsg =
+    newlyAwardedAchMsgs.length > 0 ? ` 🏆 達成成就：${newlyAwardedAchMsgs.join('、')}！` : '';
+
+  return pruneUnfulfillableRewards({
+    ...state,
+    players: state.players.map((p, i) =>
+      i === state.currentPlayerIndex ? updatedPlayer : p
+    ),
+    supply: {
+      ...state.supply,
+      monorailCars: remainingMonorailCars,
+    },
+    activeAchievements: updatedActiveAchievements,
+    pendingRewards: remainingRewards,
+    logs: appendLog(state, updatedPlayer, `${logText}${achMsg}`),
+  });
 }
 
 /**
