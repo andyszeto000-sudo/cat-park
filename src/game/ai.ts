@@ -9,8 +9,8 @@ import {
 } from './catalog';
 import {
   canClaimTile,
-  canPlaceMonorailTowerAt,
   getAchievementProgress,
+  getBridgeableTowersFrom,
   getCellBoardInfo,
   getOccupiedCellSet,
   getValidExpansionSlots,
@@ -244,8 +244,9 @@ export function chooseAIPlacement(state: GameState): AIPlacementChoice | null {
             state.supply.monorailCars.length > 0
           ) {
             const topMonoPts = state.supply.monorailCars[0];
-            const canBridge = check.worldCells.some(([cx, cy]) =>
-              canPlaceMonorailTowerAt(player, cx, cy, state.supply.monorailCars.length)
+            const canBridge = check.worldCells.some(
+              ([cx, cy]) =>
+                getBridgeableTowersFrom(player, cx, cy, state.supply.monorailCars.length).length > 0
             );
             if (canBridge) {
               score += topMonoPts * 3.8;
@@ -368,13 +369,13 @@ export function chooseAITileReward(state: GameState, maxTier: TileCategory): str
 }
 
 /**
- * Extension Pack AI: pick the best eligible cell on a newly placed green tile for the next Monorail Tower.
+ * Extension Pack AI: pick the best eligible cell on a newly placed green tile for a Monorail Tower.
+ * Strongly prefers any cell that immediately bridges a new Monorail Car!
  */
 export function chooseAIMonorailTower(state: GameState, eligibleCells: Coord[]): Coord | null {
   if (eligibleCells.length === 0) return null;
   const player = state.players[state.currentPlayerIndex];
 
-  // Score each candidate by how many valid 3-step extensions stay within/near park boards
   let best = eligibleCells[0];
   let bestScore = -1;
   const dirs: Coord[] = [
@@ -384,10 +385,16 @@ export function chooseAIMonorailTower(state: GameState, eligibleCells: Coord[]):
     [0, -3],
   ];
   for (const cell of eligibleCells) {
-    let s = 0;
+    const bridges = getBridgeableTowersFrom(
+      player,
+      cell[0],
+      cell[1],
+      state.supply.monorailCars.length
+    ).length;
+    let s = bridges * 50;
     for (const [dx, dy] of dirs) {
       if (getCellBoardInfo(player, cell[0] + dx, cell[1] + dy)) s += 2;
-      else if (cell[1] + dy <= 3) s += 1; // Potential future expansion above/sideways
+      else if (cell[1] + dy <= 3) s += 1;
     }
     if (s > bestScore) {
       bestScore = s;

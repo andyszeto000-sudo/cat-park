@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { BOARD_TEMPLATE_MAP, ICON_META, TILE_MAP } from '../game/catalog';
 import {
+  getBridgeableTowersFrom,
   getNextMonorailTargetCells,
   getValidExpansionSlots,
   validatePlacement,
@@ -342,8 +343,7 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
         {isPickingMonorailTower ? (
           <div className="px-3 py-1 rounded-full bg-orange-100 border border-orange-400 text-orange-950 text-xs font-bold flex items-center gap-2 flex-wrap justify-center">
             <span>
-              🗼 請點選剛放置的綠色設施上閃爍的格子來架設單軌支柱塔
-              {player.monorailTowers.length > 0 ? '（自動接續末端塔連通單軌！）' : '（單軌起點塔）'}
+              🗼 請點選剛放置的綠色設施上閃爍的格子來架設單軌支柱塔（標有 🚝 的格子可立即連通高空單軌列車！）
             </span>
             {onSelectMonorailTower && (
               <button
@@ -697,7 +697,8 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
             const left = (gx - originGx) * effectiveCellSize + 3;
             const top = (gy - originGy) * effectiveCellSize + 3;
             const size = effectiveCellSize - 6;
-            const willBridge = player.monorailTowers.length > 0;
+            const willBridge =
+              getBridgeableTowersFrom(player, gx, gy, remainingMonorailCars).length > 0;
             return (
               <button
                 key={`pick-tower-${idx}`}
@@ -708,7 +709,7 @@ export const ParkBoard: React.FC<ParkBoardProps> = ({
                 }}
                 style={{ left, top, width: size, height: size }}
                 className="absolute z-40 rounded-xl bg-orange-500/90 hover:bg-orange-600 active:scale-95 text-white border-2 border-yellow-200 shadow-lg flex flex-col items-center justify-center animate-pulse-ring cursor-pointer"
-                title={willBridge ? '點此立塔並連通高空單軌列車！' : '點此架設單軌起點支柱塔'}
+                title={willBridge ? '點此立塔並連通高空單軌列車！' : '點此架設單軌支柱塔'}
               >
                 <span className="text-sm leading-none">{willBridge ? '🚝' : '🗼'}</span>
                 <span className="text-[9px] font-black leading-tight mt-0.5">

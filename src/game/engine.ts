@@ -668,71 +668,148 @@ export function getOccupiedMonorailTrackCells(player: PlayerState): Set<string> 
 }
 
 /**
- * Check if a candidate cell [gx, gy] can legally receive the NEXT monorail tower:
- * - If player has 0 towers: ANY cell on a newly placed green tile is valid (starts the monorail!).
- * - If player already has >= 1 tower: MUST extend continuously from the LAST tower at exact
- *   orthogonal distance 3 (no loops, no reconnecting to existing towers, no crossing existing track!).
+ * Check if two towers are already connected via existing monorail cars (BFS).
+ * Used to strictly prevent forming any closed loop!
+ */
+function areTowersAlreadyConnected(
+  cars: MonorailCar[],
+  a: Coord,
+  b: Coord
+): boolean {
+  const key = (c: Coord) => `${c[0]},${c[1]}`;
+  const start = key(a);
+  const target = key(b);
+  if (start === target) return true;
+
+  const adj = new Map<string, string[]>();
+  for (const car of cars) {
+    const k1 = key(car.from);
+    const k2 = key(car.to);
+    adj.set(k1, [...(adj.get(k1) ?? []), k2]);
+    adj.set(k2, [...(adj.get(k2) ?? []), k1]);
+  }
+
+  const visited = new Set<string>([start]);
+  const queue = [start];
+  while (queue.length > 0) {
+    const curr = queue.shift()!;
+    for (const next of adj.get(curr) ?? []) {
+      if (next === target) return true;
+      if (!visited.has(next)) {
+        visited.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Count how many monorail cars are currently attached to a given tower.
+ */
+function getTowerDegree(cars: MonorailCar[], tower: Coord): number {
+  let deg = 0;
+  for (const c of cars) {
+    if (
+      (c.from[0] === tower[0] && c.from[1] === tower[1]) ||
+      (c.to[0] === tower[0] && c.to[1] === tower[1])
+    ) {
+      deg++;
+    }
+  }
+  return deg;
+}
+
+/**
+ * Find all existing towers that a new tower at [gx, gy] can legally bridge to
+ * without forming a loop, exceeding degree 2 on any tower, or crossing existing tracks.
+ */
+export function getBridgeableTowersFrom(
+  player: PlayerState,
+  gx: number,
+  gy: number,
+  remainingMonorailCarsCount: number
+): Coord[] {
+  if (remainingMonorailCarsCount <= 0) return [];
+  const usedTrackCells = getOccupiedMonorailTrackCells(player);
+  const results: Coord[] = [];
+
+  for (const t of player.monorailTowers) {
+    const dx = gx - t[0];
+    const dy = gy - t[1];
+    const isThreeApart =
+      (Math.abs(dx) === 3 && dy === 0) || (Math.abs(dy) === 3 && dx === 0);
+    if (!isThreeApart) continue;
+
+    // Each tower can connect at most 2 rail segments (a continuous non-branching line)
+    if (getTowerDegree(player.monorailCars, t) >= 2) continue;
+
+    // Check intermediate 2 cells do not cross any existing tower or rail track
+    const stepX = Math.sign(dx);
+    const stepY = Math.sign(dy);
+    let blocked = false;
+    for (let step = 1; step <= 2; step++) {
+      const mx = t[0] + stepX * step;
+      const my = t[1] + stepY * step;
+      if (usedTrackCells.has(`${mx},${my}`)) {
+        blocked = true;
+        break;
+      }
+    }
+    if (blocked) continue;
+
+    results.push(t);
+  }
+
+  return results;
+}
+
+/**
+ * Check if a candidate cell [gx, gy] on a newly placed Green Area tile can legally hold a Monorail Tower.
+ * Official rule: EVERY newly placed Green Area tile may receive a Monorail Tower on any cell
+ * that does not already have a tower or overhead monorail track!
  */
 export function canPlaceMonorailTowerAt(
   player: PlayerState,
   gx: number,
   gy: number,
-  remainingMonorailCarsCount: number
+  _remainingMonorailCarsCount?: number
 ): boolean {
   const usedTrackCells = getOccupiedMonorailTrackCells(player);
-  if (usedTrackCells.has(`${gx},${gy}`)) return false;
-
-  if (player.monorailTowers.length === 0) {
-    return true;
-  }
-
-  // Must have at least 1 monorail car left to bridge to the next tower
-  if (remainingMonorailCarsCount <= 0) return false;
-
-  const lastTower = player.monorailTowers[player.monorailTowers.length - 1];
-  const dx = gx - lastTower[0];
-  const dy = gy - lastTower[1];
-  const isThreeApart =
-    (Math.abs(dx) === 3 && dy === 0) || (Math.abs(dy) === 3 && dx === 0);
-  if (!isThreeApart) return false;
-
-  // Ensure the 2 intermediate cells + destination cell do NOT touch/cross any existing tower or track (no loops!)
-  const stepX = Math.sign(dx);
-  const stepY = Math.sign(dy);
-  for (let step = 1; step <= 3; step++) {
-    const cx = lastTower[0] + stepX * step;
-    const cy = lastTower[1] + stepY * step;
-    if (usedTrackCells.has(`${cx},${cy}`)) {
-      return false;
-    }
-  }
-
-  return true;
+  return !usedTrackCells.has(`${gx},${gy}`);
 }
 
 /**
- * Compute all global cells on the player's boards that would be valid NEXT monorail tower targets
- * (used for subtle visual guide rings on the ParkBoard).
+ * Compute all empty/non-tower global cells on the player's boards that are exactly 3 steps
+ * away from an open-ended tower (degree < 2) and would bridge a new Monorail Car without looping.
  */
 export function getNextMonorailTargetCells(
   player: PlayerState,
   remainingMonorailCarsCount: number
 ): Coord[] {
   if (player.monorailTowers.length === 0 || remainingMonorailCarsCount <= 0) return [];
-  const lastTower = player.monorailTowers[player.monorailTowers.length - 1];
   const dirs: Coord[] = [
     [3, 0],
     [-3, 0],
     [0, 3],
     [0, -3],
   ];
+  const seen = new Set<string>();
   const targets: Coord[] = [];
-  for (const [dx, dy] of dirs) {
-    const tx = lastTower[0] + dx;
-    const ty = lastTower[1] + dy;
-    if (!getCellBoardInfo(player, tx, ty)) continue;
-    if (canPlaceMonorailTowerAt(player, tx, ty, remainingMonorailCarsCount)) {
-      targets.push([tx, ty]);
+
+  for (const tower of player.monorailTowers) {
+    if (getTowerDegree(player.monorailCars, tower) >= 2) continue;
+    for (const [dx, dy] of dirs) {
+      const tx = tower[0] + dx;
+      const ty = tower[1] + dy;
+      const key = `${tx},${ty}`;
+      if (seen.has(key)) continue;
+      if (!getCellBoardInfo(player, tx, ty)) continue;
+      if (!canPlaceMonorailTowerAt(player, tx, ty)) continue;
+      if (getBridgeableTowersFrom(player, tx, ty, remainingMonorailCarsCount).length > 0) {
+        seen.add(key);
+        targets.push([tx, ty]);
+      }
     }
   }
   return targets;
@@ -1235,27 +1312,41 @@ export function applyPlaceMonorailTower(state: GameState, cell: Coord | null): G
     return state;
   }
 
-  const prevLastTower =
-    player.monorailTowers.length > 0
-      ? player.monorailTowers[player.monorailTowers.length - 1]
-      : null;
+  const bridgeCandidates = getBridgeableTowersFrom(
+    player,
+    cell[0],
+    cell[1],
+    state.supply.monorailCars.length
+  );
 
   const updatedTowers: Coord[] = [...player.monorailTowers, cell];
   const updatedCars: MonorailCar[] = [...player.monorailCars];
   let remainingMonorailCars = [...state.supply.monorailCars];
-  let logText = `🗼 在綠化格上架設了第 1 座單軌起點支柱塔！`;
+  const gainedPts: number[] = [];
 
-  if (prevLastTower && remainingMonorailCars.length > 0) {
+  // Connect to eligible towers at distance 3 — strictly preventing any loop & max degree 2!
+  for (const targetTower of bridgeCandidates) {
+    if (remainingMonorailCars.length === 0) break;
+    if (getTowerDegree(updatedCars, cell) >= 2) break;
+    if (getTowerDegree(updatedCars, targetTower) >= 2) continue;
+    // Prevent forming a closed loop (if `cell` and `targetTower` are already connected via other cars)
+    if (areTowersAlreadyConnected(updatedCars, cell, targetTower)) continue;
+
     const pts = remainingMonorailCars[0];
     remainingMonorailCars = remainingMonorailCars.slice(1);
     updatedCars.push({
       id: `mono-${state.nextInstanceSeq}-${updatedCars.length}`,
-      from: prevLastTower,
+      from: targetTower,
       to: cell,
       points: pts,
     });
-    logText = `🚝 架設單軌支柱塔並連通高空貓咪單軌列車 (+${pts}分)！`;
+    gainedPts.push(pts);
   }
+
+  const logText =
+    gainedPts.length > 0
+      ? `🚝 架設單軌支柱塔並連通高空貓咪單軌列車 (+${gainedPts.join('、')}分)！`
+      : `🗼 在綠化格上架設了 1 座單軌支柱塔！`;
 
   const tempPlayer: PlayerState = {
     ...player,
