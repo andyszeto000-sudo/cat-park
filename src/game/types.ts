@@ -70,15 +70,16 @@ export interface PlacedTile {
 
 export type AchievementRuleType =
   | 'family_count' // 特定貓咪派系達 3 座（貓舍+生態區）
-  | 'house_count' // 建造至少 4 座二級中型貓舍
+  | 'house_count' // 建造至少 5 座二級中型貓舍且集齊 4 種造型
   | 'adjacent_enclosures' // 3 座三級大型生態區彼此相鄰連成一片
   | 'sakura_straight_line' // 3 張櫻花散步小徑（1x3）首尾相接連成一直線
-  | 'adjacent_tile_def' // 3 張指定綠化板塊彼此相鄰連成一片（噴泉／木棧道）
-  | 'tile_on_distinct_boards' // 3 塊不同 4x4 土地上各有至少 1 張指定板塊（貓草小花圃）
+  | 'river_head_to_tail' // 3 張轉角噴泉飲水機（L型河流）頭尾貫穿連成一條連續河流
+  | 'adjacent_any_green' // 6 塊一級綠化設施全部彼此相鄰連成一片
+  | 'tile_on_distinct_boards' // 4 塊不同 4x4 土地上各有至少 1 張指定板塊（貓草小花圃）
   | 'big_cat_count' // 擴充：建造至少 2 座巨型大貓區
   | 'monorail_count' // 擴充：建成至少 2 節高空單軌列車
   | 'all_four_families' // 擴充：四大貓咪派系各至少 1 座
-  | 'all_four_green_types'; // 擴充：收集全部 4 種不同一級綠化
+  | 'all_four_green_types'; // 擴充：收集全部 4 種不同一級綠化且相鄰連片
 
 export interface AchievementDefinition {
   id: string;

@@ -986,6 +986,63 @@ export const TileArtSVG: React.FC<TileArtSVGProps> = ({
           </g>
         ))}
 
+        {/* Continuous Flowing River Stream for L-shaped `green_fountain` (flows cleanly end-to-end in any rotation!) */}
+        {defId === 'green_fountain' && cells.length === 3 && (() => {
+          let cornerIdx = -1;
+          for (let i = 0; i < 3; i++) {
+            let n = 0;
+            for (let j = 0; j < 3; j++) {
+              if (i !== j && Math.abs(cells[i][0] - cells[j][0]) + Math.abs(cells[i][1] - cells[j][1]) === 1) n++;
+            }
+            if (n === 2) {
+              cornerIdx = i;
+              break;
+            }
+          }
+          if (cornerIdx === -1) return null;
+          const corner = cells[cornerIdx];
+          const ends = cells.filter((_, idx) => idx !== cornerIdx);
+          const e1 = ends[0];
+          const e2 = ends[1];
+          // Start & end right at the outer edges of the two open river mouths so adjacent tiles connect seamlessly!
+          const xStart = (e1[0] + 0.5 + (e1[0] - corner[0]) * 0.5) * cellSize;
+          const yStart = (e1[1] + 0.5 + (e1[1] - corner[1]) * 0.5) * cellSize;
+          const xCorner = (corner[0] + 0.5) * cellSize;
+          const yCorner = (corner[1] + 0.5) * cellSize;
+          const xEnd = (e2[0] + 0.5 + (e2[0] - corner[0]) * 0.5) * cellSize;
+          const yEnd = (e2[1] + 0.5 + (e2[1] - corner[1]) * 0.5) * cellSize;
+          const d = `M ${xStart} ${yStart} Q ${xCorner} ${yCorner} ${xEnd} ${yEnd}`;
+          return (
+            <g>
+              <path
+                d={d}
+                fill="none"
+                stroke="#0284C7"
+                strokeWidth={cellSize * 0.44}
+                strokeLinecap="butt"
+                strokeLinejoin="round"
+                opacity="0.32"
+              />
+              <path
+                d={d}
+                fill="none"
+                stroke="#38BDF8"
+                strokeWidth={cellSize * 0.34}
+                strokeLinecap="butt"
+                strokeLinejoin="round"
+              />
+              <path
+                d={d}
+                fill="none"
+                stroke="#E0F2FE"
+                strokeWidth={cellSize * 0.08}
+                strokeDasharray={`${cellSize * 0.14} ${cellSize * 0.14}`}
+                strokeLinecap="round"
+              />
+            </g>
+          );
+        })()}
+
         {/* Q-version Cat Breed & Environment Illustration */}
         {renderTileScene(defId, artX, artY, artScale)}
       </g>

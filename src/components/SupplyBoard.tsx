@@ -344,93 +344,83 @@ export const SupplyBoard: React.FC<SupplyBoardProps> = ({
         </div>
       )}
 
-      {/* Tier 3: Enclosures (8 Pentominoes grouped by 4 Cat Families) */}
+      {/* Tier 3: Enclosures (12 Pentominoes — 4 columns, same Cat Family stacked in one column!) */}
       <div>
-        <div className="flex items-center justify-between gap-1.5 mb-1.5 flex-wrap">
+        <div className="flex items-center justify-between gap-1.5 mb-2 flex-wrap">
           <div className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-orange-500" />
             <span className="text-xs font-extrabold text-[#5C3A21]">
-              三級大型生態區（5格 · 4大貓咪派系各 3 座，共 12 座）
+              三級大型生態區（5格 · 同派系排同一欄，共 12 座）
             </span>
-          </div>
-          <div className="flex items-center gap-1 flex-wrap">
-            {CAT_FAMILY_LIST.map((fam) => (
-              <span
-                key={fam.id}
-                style={{
-                  backgroundColor: fam.lightBg,
-                  color: fam.color,
-                  borderColor: fam.borderColor,
-                }}
-                className="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full border"
-              >
-                {fam.badgeEmoji} {fam.shortName}
-              </span>
-            ))}
           </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {ENCLOSURE_TILES.map((def) => {
-            const available = supply.enclosures[def.id];
-            const fam = def.family ? CAT_FAMILIES[def.family] : null;
-            const clickable =
-              tileRewardTier !== null && canClaimTile(supply, def.id, tileRewardTier);
+          {CAT_FAMILY_LIST.map((fam) => {
+            const famEnclosures = ENCLOSURE_TILES.filter((t) => t.family === fam.id);
             return (
-              <button
-                key={def.id}
-                type="button"
-                disabled={!clickable}
-                onClick={() => clickable && onClaimTile(def.id)}
-                onMouseEnter={(e) =>
-                  showTooltip({ kind: 'tile', defId: def.id, points: def.basePoints }, e)
-                }
-                onMouseMove={moveTooltip}
-                onMouseLeave={hideTooltip}
-                style={
-                  available && fam && !clickable
-                    ? { borderColor: fam.borderColor, backgroundColor: `${fam.lightBg}70` }
-                    : undefined
-                }
-                className={`relative rounded-xl p-2 border text-left transition-all flex flex-col items-center justify-between gap-1 ${
-                  !available
-                    ? 'bg-stone-100/70 border-stone-200 opacity-40 grayscale cursor-not-allowed'
-                    : clickable
-                      ? 'bg-orange-50/90 border-orange-400 hover:bg-orange-100 hover:-translate-y-0.5 cursor-pointer animate-pulse-ring shadow-sm'
-                      : 'cursor-default'
-                }`}
-              >
-                {fam && (
-                  <span
-                    style={{
-                      backgroundColor: fam.lightBg,
-                      color: fam.color,
-                      borderColor: fam.borderColor,
-                    }}
-                    className="absolute top-1 right-1 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full border leading-tight"
-                  >
-                    {fam.badgeEmoji} {fam.shortName}
-                  </span>
-                )}
-                <div className="h-[68px] flex items-center justify-center pt-2">
-                  <TileArtSVG
-                    defId={def.id}
-                    cells={def.cells}
-                    cellSize={18}
-                    points={def.basePoints}
-                  />
+              <div key={fam.id} className="flex flex-col gap-2">
+                {/* Column Family Header */}
+                <div
+                  style={{
+                    backgroundColor: fam.lightBg,
+                    color: fam.color,
+                    borderColor: fam.borderColor,
+                  }}
+                  className="text-center text-[11px] font-black py-1 px-2 rounded-xl border"
+                >
+                  {fam.badgeEmoji} {fam.shortName}
                 </div>
-                <div className="w-full text-center">
-                  <div className="text-[11px] font-bold text-[#3E2E23] leading-tight truncate">
-                    {def.name}
-                  </div>
-                  <div className="text-[10px] text-stone-500 flex items-center justify-center gap-1">
-                    <span>{def.catBreed}</span>
-                    <span className="font-black text-orange-600">
-                      {available ? `${def.basePoints}分` : '已領取'}
-                    </span>
-                  </div>
-                </div>
-              </button>
+                {famEnclosures.map((def) => {
+                  const available = supply.enclosures[def.id];
+                  const clickable =
+                    tileRewardTier !== null && canClaimTile(supply, def.id, tileRewardTier);
+                  return (
+                    <button
+                      key={def.id}
+                      type="button"
+                      disabled={!clickable}
+                      onClick={() => clickable && onClaimTile(def.id)}
+                      onMouseEnter={(e) =>
+                        showTooltip({ kind: 'tile', defId: def.id, points: def.basePoints }, e)
+                      }
+                      onMouseMove={moveTooltip}
+                      onMouseLeave={hideTooltip}
+                      style={
+                        available && !clickable
+                          ? { borderColor: fam.borderColor, backgroundColor: `${fam.lightBg}70` }
+                          : undefined
+                      }
+                      className={`relative rounded-xl p-2 border text-left transition-all flex flex-col items-center justify-between gap-1 ${
+                        !available
+                          ? 'bg-stone-100/70 border-stone-200 opacity-40 grayscale cursor-not-allowed'
+                          : clickable
+                            ? 'bg-orange-50/90 border-orange-400 hover:bg-orange-100 hover:-translate-y-0.5 cursor-pointer animate-pulse-ring shadow-sm'
+                            : 'cursor-default'
+                      }`}
+                    >
+                      <div className="h-[64px] flex items-center justify-center">
+                        <TileArtSVG
+                          defId={def.id}
+                          cells={def.cells}
+                          cellSize={17}
+                          points={def.basePoints}
+                        />
+                      </div>
+                      <div className="w-full text-center">
+                        <div className="text-[11px] font-bold text-[#3E2E23] leading-tight truncate">
+                          {def.name}
+                        </div>
+                        <div className="text-[10px] text-stone-500 flex items-center justify-center gap-1">
+                          <span>{def.catBreed}</span>
+                          <span className="font-black text-orange-600">
+                            {available ? `${def.basePoints}分` : '已領取'}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             );
           })}
         </div>

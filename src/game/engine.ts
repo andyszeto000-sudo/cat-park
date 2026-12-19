@@ -454,6 +454,107 @@ function getMaxStraightLineSakura(tiles: PlacedTile[]): number {
 }
 
 /**
+ * Extract the two open river-mouth endpoints of an L-shaped 3-cell river tile (`green_fountain`).
+ * Each endpoint has its global cell [gx, gy] and outward flow vector [dx, dy] pointing away from the corner cell.
+ */
+function getRiverTileEndpoints(
+  tile: PlacedTile
+): { cell: Coord; outDir: Coord }[] {
+  const world: Coord[] = tile.cells.map(([cx, cy]) => [
+    tile.anchorX + cx,
+    tile.anchorY + cy,
+  ]);
+  if (world.length !== 3) return [];
+
+  // Identify the corner cell (adjacent to BOTH other cells)
+  let cornerIdx = -1;
+  for (let i = 0; i < 3; i++) {
+    let neighbors = 0;
+    for (let j = 0; j < 3; j++) {
+      if (i === j) continue;
+      if (Math.abs(world[i][0] - world[j][0]) + Math.abs(world[i][1] - world[j][1]) === 1) {
+        neighbors++;
+      }
+    }
+    if (neighbors === 2) {
+      cornerIdx = i;
+      break;
+    }
+  }
+  if (cornerIdx === -1) return [];
+
+  const corner = world[cornerIdx];
+  const endpoints: { cell: Coord; outDir: Coord }[] = [];
+  for (let i = 0; i < 3; i++) {
+    if (i === cornerIdx) continue;
+    const c = world[i];
+    endpoints.push({
+      cell: c,
+      outDir: [c[0] - corner[0], c[1] - corner[1]],
+    });
+  }
+  return endpoints;
+}
+
+/**
+ * Find the longest continuous head-to-tail flowing river chain across L-shaped `green_fountain` tiles.
+ * Two tiles connect head-to-tail ONLY when an open river mouth of tile A faces directly into
+ * an open river mouth of tile B (E1 + D1 === E2 and D2 === -D1).
+ */
+export function getMaxHeadToTailRiverChain(tiles: PlacedTile[]): number {
+  if (tiles.length === 0) return 0;
+  const tileEndpoints = tiles.map((t) => getRiverTileEndpoints(t));
+
+  // Build adjacency graph where an edge exists iff two tiles connect head-to-tail seamlessly
+  const adj: number[][] = Array.from({ length: tiles.length }, () => []);
+  for (let i = 0; i < tiles.length; i++) {
+    for (let j = i + 1; j < tiles.length; j++) {
+      let connected = false;
+      for (const e1 of tileEndpoints[i]) {
+        for (const e2 of tileEndpoints[j]) {
+          const facesDirectly =
+            e1.cell[0] + e1.outDir[0] === e2.cell[0] &&
+            e1.cell[1] + e1.outDir[1] === e2.cell[1] &&
+            e1.outDir[0] === -e2.outDir[0] &&
+            e1.outDir[1] === -e2.outDir[1];
+          if (facesDirectly) {
+            connected = true;
+            break;
+          }
+        }
+        if (connected) break;
+      }
+      if (connected) {
+        adj[i].push(j);
+        adj[j].push(i);
+      }
+    }
+  }
+
+  // Each river tile has degree <= 2, so connected components are simple paths or cycles -> component size = chain length!
+  const visited = new Set<number>();
+  let maxChain = 0;
+  for (let i = 0; i < tiles.length; i++) {
+    if (visited.has(i)) continue;
+    const queue = [i];
+    visited.add(i);
+    let size = 0;
+    while (queue.length > 0) {
+      const curr = queue.shift()!;
+      size++;
+      for (const nxt of adj[curr]) {
+        if (!visited.has(nxt)) {
+          visited.add(nxt);
+          queue.push(nxt);
+        }
+      }
+    }
+    if (size > maxChain) maxChain = size;
+  }
+  return maxChain;
+}
+
+/**
  * Evaluate a player's current progress toward an achievement definition.
  */
 export function getAchievementProgress(
@@ -493,9 +594,18 @@ export function getAchievementProgress(
       const maxChain = getMaxStraightLineSakura(sakuras);
       return { current: maxChain, target: def.targetCount, met: maxChain >= def.targetCount };
     }
-    case 'adjacent_tile_def': {
-      const matching = player.placedTiles.filter((pt) => pt.defId === def.targetDefId);
-      const maxCluster = getMaxAdjacentClusterSize(matching);
+    case 'river_head_to_tail': {
+      const rivers = player.placedTiles.filter(
+        (pt) => pt.defId === (def.targetDefId ?? 'green_fountain')
+      );
+      const maxChain = getMaxHeadToTailRiverChain(rivers);
+      return { current: maxChain, target: def.targetCount, met: maxChain >= def.targetCount };
+    }
+    case 'adjacent_any_green': {
+      const greens = player.placedTiles.filter(
+        (pt) => TILE_MAP[pt.defId].category === 'green'
+      );
+      const maxCluster = getMaxAdjacentClusterSize(greens);
       return { current: maxCluster, target: def.targetCount, met: maxCluster >= def.targetCount };
     }
     case 'tile_on_distinct_boards': {

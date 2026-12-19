@@ -171,8 +171,13 @@ function scoreAchievementSynergy(
     } else if (achDef.ruleType === 'adjacent_enclosures' && def.category === 'enclosure') {
       advances = true;
     } else if (
+      achDef.ruleType === 'adjacent_any_green' &&
+      def.category === 'green'
+    ) {
+      advances = true;
+    } else if (
       (achDef.ruleType === 'sakura_straight_line' ||
-        achDef.ruleType === 'adjacent_tile_def' ||
+        achDef.ruleType === 'river_head_to_tail' ||
         achDef.ruleType === 'tile_on_distinct_boards') &&
       def.id === achDef.targetDefId
     ) {
