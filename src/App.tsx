@@ -35,6 +35,7 @@ import {
 import { transformCells } from './game/geometry';
 import { Coord, GameState, PlayerConfig } from './game/types';
 import { RoomSnapshot, socketClient } from './multiplayer/socketAdapter';
+import { BigCatExchangeModal } from './components/BigCatExchangeModal';
 import { TileArtSVG } from './components/CatIllustrations';
 import { GameOverModal } from './components/GameOverModal';
 import { HoverTooltipProvider, useHoverTooltip } from './components/HoverInfoTooltip';
@@ -74,6 +75,9 @@ function CatParkApp() {
 
   // Allow dismissing GameOverModal to admire finished parks before restarting
   const [showGameOverModal, setShowGameOverModal] = useState<boolean>(true);
+
+  // Big Cat discard-exchange modal target (lets player choose WHICH green & house tiles to trade!)
+  const [pendingBigCatExchangeId, setPendingBigCatExchangeId] = useState<string | null>(null);
 
   // Subscribe to live online room updates
   useEffect(() => {
@@ -439,25 +443,27 @@ function CatParkApp() {
 
   const handleExchangeBigCat = (bigCatDefId: string) => {
     if (!canExchangeBigCat) return;
-    const greenTile = currentPlayer.hand.find((t) => TILE_MAP[t.defId].category === 'green');
-    // Automatically pick the lowest-point Animal House in hand so players keep their highest-value houses
-    const houseTile = [...currentPlayer.hand]
-      .filter((t) => TILE_MAP[t.defId].category === 'house')
-      .sort((a, b) => a.points - b.points)[0];
-    if (!greenTile || !houseTile) return;
+    setPendingBigCatExchangeId(bigCatDefId);
+  };
 
+  const handleConfirmExchangeBigCat = (
+    bigCatDefId: string,
+    greenInstanceId: string,
+    houseInstanceId: string
+  ) => {
+    setPendingBigCatExchangeId(null);
     if (isOnlineMode) {
       socketClient.sendAction({
         type: 'EXCHANGE_BIG_CAT',
         playerId: currentPlayer.id,
         bigCatDefId,
-        greenInstanceId: greenTile.instanceId,
-        houseInstanceId: houseTile.instanceId,
+        greenInstanceId,
+        houseInstanceId,
       });
     } else {
       setLocalGameState((prev) =>
         prev
-          ? applyExchangeBigCat(prev, bigCatDefId, greenTile.instanceId, houseTile.instanceId)
+          ? applyExchangeBigCat(prev, bigCatDefId, greenInstanceId, houseInstanceId)
           : prev
       );
     }
@@ -958,6 +964,16 @@ function CatParkApp() {
 
       {/* Rulebook Pop-up Modal */}
       {showRulebook && <RulebookModal onClose={() => setShowRulebook(false)} />}
+
+      {/* Big Cat Discard-Exchange Picker Modal */}
+      {pendingBigCatExchangeId && canExchangeBigCat && (
+        <BigCatExchangeModal
+          bigCatDefId={pendingBigCatExchangeId}
+          hand={currentPlayer.hand}
+          onConfirm={handleConfirmExchangeBigCat}
+          onCancel={() => setPendingBigCatExchangeId(null)}
+        />
+      )}
 
       {/* Victory & Score Breakdown Modal */}
       {gameState.phase === 'finished' && showGameOverModal && (
