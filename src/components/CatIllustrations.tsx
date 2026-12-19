@@ -638,6 +638,96 @@ function renderTileScene(defId: string, cx: number, cy: number, s: number): Reac
         </g>
       );
 
+    case 'enc_versailles':
+      // 《凡爾賽鏡廳貓長廊》: 華麗水晶吊燈與優雅銀藍毛色的俄羅斯藍貓 (I-pentomino)
+      return (
+        <g transform={`translate(${cx}, ${cy}) scale(${s * 1.08})`}>
+          {/* Golden mirror arch & chandelier */}
+          <path d="M-24 14 L-24 -6 C-24 -16, 24 -16, 24 -6 L24 14" fill="none" stroke="#EAB308" strokeWidth="1.6" opacity="0.7" />
+          <line x1="0" y1="-16" x2="0" y2="-10" stroke="#CA8A04" strokeWidth="1.4" />
+          <circle cx="-5" cy="-10" r="2" fill="#FEF08A" />
+          <circle cx="0" cy="-9" r="2.3" fill="#FDE047" />
+          <circle cx="5" cy="-10" r="2" fill="#FEF08A" />
+          {/* Russian Blue Cat (俄羅斯藍貓 - Silvery blue-grey coat & vivid emerald eyes) */}
+          <ellipse cx="0" cy="10" rx="11" ry="7" fill="#64748B" stroke="#334155" strokeWidth="1.4" />
+          <circle cx="0" cy="0" r="8.8" fill="#94A3B8" stroke="#334155" strokeWidth="1.4" />
+          <polygon points="-8,-5 -9,-15 -2,-8" fill="#64748B" stroke="#334155" strokeWidth="1.2" />
+          <polygon points="8,-5 9,-15 2,-8" fill="#64748B" stroke="#334155" strokeWidth="1.2" />
+          {/* Emerald eyes */}
+          <circle cx="-3.6" cy="-0.5" r="1.8" fill="#10B981" />
+          <circle cx="3.6" cy="-0.5" r="1.8" fill="#10B981" />
+          <circle cx="-3.6" cy="-0.5" r="0.7" fill="#0F172A" />
+          <circle cx="3.6" cy="-0.5" r="0.7" fill="#0F172A" />
+          <polygon points="-1.2,2 1.2,2 0,3.2" fill="#334155" />
+        </g>
+      );
+
+    case 'enc_kyoto':
+      // 《京都竹林茶室》: 翠綠竹林、抹茶碗與日本短尾貓 (F-pentomino)
+      return (
+        <g transform={`translate(${cx}, ${cy}) scale(${s * 1.12})`}>
+          {/* Bamboo stalks */}
+          <rect x="-22" y="-16" width="4" height="30" rx="1" fill="#16A34A" stroke="#14532D" strokeWidth="1" />
+          <rect x="18" y="-16" width="4" height="30" rx="1" fill="#22C55E" stroke="#14532D" strokeWidth="1" />
+          {/* Matcha tea bowl */}
+          <path d="M10 10 C10 16, 22 16, 22 10 Z" fill="#78350F" stroke="#451A03" strokeWidth="1.1" />
+          <ellipse cx="16" cy="10" rx="6" ry="2" fill="#84CC16" />
+          {/* Japanese Bobtail Cat (日本短尾貓 - White with red/black markings & cute pom-pom bobtail!) */}
+          <circle cx="10" cy="7" r="3.5" fill="#FFFFFF" stroke="#44403C" strokeWidth="1.2" />
+          <ellipse cx="-2" cy="10" rx="10" ry="7.5" fill="#FFFFFF" stroke="#44403C" strokeWidth="1.4" />
+          <circle cx="-2" cy="-1" r="9" fill="#FFFFFF" stroke="#44403C" strokeWidth="1.4" />
+          <path d="M-11,-3 C-11,-10 -4,-11 -3,-5 C-5,-2 -9,-1 -11,-3 Z" fill="#EF4444" />
+          <polygon points="-10,-6 -9,-14 -4,-9" fill="#EF4444" stroke="#44403C" strokeWidth="1.2" />
+          <polygon points="6,-6 5,-14 0,-9" fill="#FFFFFF" stroke="#44403C" strokeWidth="1.2" />
+          <circle cx="-5.5" cy="-1" r="1.6" fill="#1C1917" />
+          <circle cx="1.5" cy="-1" r="1.6" fill="#1C1917" />
+          <polygon points="-3,1.5 -1,1.5 -2,2.8" fill="#FDA4AF" />
+        </g>
+      );
+
+    case 'enc_alps':
+      // 《阿爾卑斯木屋牧場》: 雪山木屋與西伯利亞森林貓 (Y-pentomino)
+      return (
+        <g transform={`translate(${cx}, ${cy}) scale(${s * 1.12})`}>
+          {/* Alpine chalet roof */}
+          <polygon points="-24,-2 -10,-16 4,-2" fill="#92400E" stroke="#451A03" strokeWidth="1.3" />
+          <rect x="-20" y="-2" width="20" height="15" fill="#FEF3C7" stroke="#78350F" strokeWidth="1.2" />
+          {/* Fluffy Siberian Cat (西伯利亞貓) */}
+          <ellipse cx="6" cy="10" rx="12" ry="8" fill="#D6D3D1" stroke="#44403C" strokeWidth="1.4" />
+          <circle cx="6" cy="-1" r="9.5" fill="#F5F5F4" stroke="#44403C" strokeWidth="1.4" />
+          <polygon points="-2,-6 -2,-15 4,-9" fill="#A8A29E" stroke="#44403C" strokeWidth="1.2" />
+          <polygon points="14,-6 14,-15 8,-9" fill="#A8A29E" stroke="#44403C" strokeWidth="1.2" />
+          <circle cx="2.5" cy="-1.5" r="1.7" fill="#0EA5E9" />
+          <circle cx="9.5" cy="-1.5" r="1.7" fill="#0EA5E9" />
+          <circle cx="2.5" cy="-1.5" r="0.7" fill="#0F172A" />
+          <circle cx="9.5" cy="-1.5" r="0.7" fill="#0F172A" />
+          <polygon points="4.8,1 7.2,1 6,2.3" fill="#FCA5A5" />
+        </g>
+      );
+
+    case 'enc_sahara':
+      // 《摩洛哥藍城綠洲》: 棕櫚綠洲與銀斑埃及貓 (N-pentomino)
+      return (
+        <g transform={`translate(${cx}, ${cy}) scale(${s * 1.12})`}>
+          {/* Oasis palm & blue arch */}
+          <path d="M-20 14 L-20 -4 C-20 -13, -4 -13, -4 -4 L-4 14 Z" fill="#60A5FA" stroke="#1D4ED8" strokeWidth="1.2" opacity="0.7" />
+          <ellipse cx="14" cy="12" rx="10" ry="4" fill="#38BDF8" />
+          {/* Egyptian Mau (埃及貓 - Silver spotted coat & gooseberry green eyes) */}
+          <ellipse cx="2" cy="10" rx="10" ry="7" fill="#E2E8F0" stroke="#475569" strokeWidth="1.4" />
+          <circle cx="-2" cy="9" r="1.6" fill="#475569" />
+          <circle cx="3" cy="11" r="1.6" fill="#475569" />
+          <circle cx="7" cy="9" r="1.5" fill="#475569" />
+          <circle cx="2" cy="-1" r="8.8" fill="#F1F5F9" stroke="#475569" strokeWidth="1.4" />
+          <polygon points="-6,-6 -7,-15 -1,-9" fill="#CBD5E1" stroke="#475569" strokeWidth="1.2" />
+          <polygon points="10,-6 11,-15 5,-9" fill="#CBD5E1" stroke="#475569" strokeWidth="1.2" />
+          <circle cx="-1.5" cy="-1.5" r="1.8" fill="#84CC16" />
+          <circle cx="5.5" cy="-1.5" r="1.8" fill="#84CC16" />
+          <circle cx="-1.5" cy="-1.5" r="0.7" fill="#0F172A" />
+          <circle cx="5.5" cy="-1.5" r="0.7" fill="#0F172A" />
+          <polygon points="0.8,1.2 3.2,1.2 2,2.5" fill="#FB7185" />
+        </g>
+      );
+
     // --------------------------------------------------------
     // EXTENSION PACK: BIG CAT HABITATS (7-cell Heptominoes)
     // --------------------------------------------------------

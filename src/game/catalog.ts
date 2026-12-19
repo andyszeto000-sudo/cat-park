@@ -188,9 +188,10 @@ export const HOUSE_TILES: TileDefinition[] = [
 ];
 
 // ============================================================
-// TIER 3: Enclosures (三級大型生態區, 5 cells, 8 pentominoes, 4 families x 2)
+// TIER 3: Enclosures (三級大型生態區, 5 cells, ALL 12 Pentominoes, 4 families x 3 = 12 choices!)
 // ============================================================
 export const ENCLOSURE_TILES: TileDefinition[] = [
+  // 👑 皇家莊園系 (3座: W, X, I)
   {
     id: 'enc_greece',
     name: '希臘愛琴海階梯莊園',
@@ -230,6 +231,26 @@ export const ENCLOSURE_TILES: TileDefinition[] = [
     bgColor: '#F3E8FF',
   },
   {
+    id: 'enc_versailles',
+    name: '凡爾賽鏡廳貓長廊',
+    catBreed: '俄羅斯藍貓',
+    description: '璀璨水晶吊燈與優雅銀藍毛色的俄羅斯藍貓',
+    category: 'enclosure',
+    family: 'royal',
+    // I-pentomino (1x5 straight royal gallery!)
+    cells: [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [3, 0],
+      [4, 0],
+    ],
+    basePoints: 7,
+    accentColor: '#7C3AED',
+    bgColor: '#EDE9FE',
+  },
+  // 🏮 東方茶韻系 (3座: U, T, F)
+  {
     id: 'enc_onsen',
     name: '和風露天溫泉區',
     catBreed: '日本三花貓',
@@ -267,6 +288,26 @@ export const ENCLOSURE_TILES: TileDefinition[] = [
     accentColor: '#DC2626',
     bgColor: '#FFE4E6',
   },
+  {
+    id: 'enc_kyoto',
+    name: '京都竹林茶室',
+    catBreed: '日本短尾貓',
+    description: '翠綠竹林、抹茶碗與翹起小短尾的日本短尾貓',
+    category: 'enclosure',
+    family: 'oriental',
+    // F-pentomino
+    cells: [
+      [1, 0],
+      [2, 0],
+      [0, 1],
+      [1, 1],
+      [1, 2],
+    ],
+    basePoints: 8,
+    accentColor: '#DC2626',
+    bgColor: '#FEE2E2',
+  },
+  // 🌲 森林山野系 (3座: P, L, Y)
   {
     id: 'enc_nordic',
     name: '北歐針葉林區',
@@ -306,6 +347,26 @@ export const ENCLOSURE_TILES: TileDefinition[] = [
     bgColor: '#DCFCE7',
   },
   {
+    id: 'enc_alps',
+    name: '阿爾卑斯木屋牧場',
+    catBreed: '西伯利亞貓',
+    description: '阿爾卑斯雪山木屋與毛茸茸西伯利亞森林貓',
+    category: 'enclosure',
+    family: 'forest',
+    // Y-pentomino
+    cells: [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [3, 0],
+      [1, 1],
+    ],
+    basePoints: 7,
+    accentColor: '#047857',
+    bgColor: '#D1FAE5',
+  },
+  // 🌴 熱帶秘境系 (3座: Z, V, N)
+  {
     id: 'enc_jungle',
     name: '熱帶雨林探險區',
     catBreed: '孟加拉豹貓',
@@ -342,6 +403,25 @@ export const ENCLOSURE_TILES: TileDefinition[] = [
     basePoints: 6,
     accentColor: '#D97706',
     bgColor: '#FEF9C3',
+  },
+  {
+    id: 'enc_sahara',
+    name: '摩洛哥藍城綠洲',
+    catBreed: '埃及貓',
+    description: '棕櫚綠洲拱門與銀色斑點敏捷的埃及貓',
+    category: 'enclosure',
+    family: 'exotic',
+    // N-pentomino
+    cells: [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [2, 1],
+      [3, 1],
+    ],
+    basePoints: 7,
+    accentColor: '#D97706',
+    bgColor: '#FEF3C7',
   },
 ];
 

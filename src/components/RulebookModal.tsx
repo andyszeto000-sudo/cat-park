@@ -167,7 +167,7 @@ export const RulebookModal: React.FC<RulebookModalProps> = ({ onClose }) => {
               <div className="p-2.5 rounded-xl bg-orange-50 border border-orange-200">
                 <div className="font-black text-orange-900">🏟️ 三級生態區（5格 · 6～8分）</div>
                 <div className="text-xs text-orange-800/90 mt-0.5">
-                  共 8 座獨一無二的五格奇景（每派系 2 座），搶完就沒了！
+                  共 12 座獨一無二的五格奇景（4 大派系各 3 座），搶完就沒了！
                 </div>
               </div>
             </div>
@@ -182,7 +182,7 @@ export const RulebookModal: React.FC<RulebookModalProps> = ({ onClose }) => {
                   }}
                   className="text-xs font-extrabold px-2.5 py-1 rounded-full border"
                 >
-                  {fam.badgeEmoji} {fam.name}（1 種貓舍＋2 種生態區）
+                  {fam.badgeEmoji} {fam.name}（1 種貓舍＋3 種生態區）
                 </span>
               ))}
             </div>

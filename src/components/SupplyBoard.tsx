@@ -350,7 +350,7 @@ export const SupplyBoard: React.FC<SupplyBoardProps> = ({
           <div className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-orange-500" />
             <span className="text-xs font-extrabold text-[#5C3A21]">
-              三級大型生態區（5格 · 4大貓咪派系各 2 座）
+              三級大型生態區（5格 · 4大貓咪派系各 3 座，共 12 座）
             </span>
           </div>
           <div className="flex items-center gap-1 flex-wrap">
