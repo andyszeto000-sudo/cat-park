@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, Dices } from 'lucide-react';
 import { PlayerConfig } from '../game/types';
 import { BoardIconSVG, ManekiNekoStatueSVG, TileArtSVG } from './CatIllustrations';
-import { ENCLOSURE_TILES, HOUSE_TILES } from '../game/catalog';
+import { BIG_CAT_TILES, ENCLOSURE_TILES, HOUSE_TILES } from '../game/catalog';
 
 interface SetupScreenProps {
   onStartGame: (
@@ -20,12 +20,91 @@ interface SetupScreenProps {
   onOpenRulebook: () => void;
 }
 
-const DEFAULT_SEATS: PlayerConfig[] = [
-  { id: 'p1', name: '橘貓園長（你）', isAI: false, avatarColor: '#F97316', catEmoji: '🐱' },
-  { id: 'p2', name: '布偶貓 AI', isAI: true, avatarColor: '#3B82F6', catEmoji: '🤖' },
-  { id: 'p3', name: '三花貓 AI', isAI: true, avatarColor: '#EC4899', catEmoji: '🤖' },
-  { id: 'p4', name: '緬因貓 AI', isAI: true, avatarColor: '#10B981', catEmoji: '🤖' },
+const RANDOM_CAT_NAMES = [
+  '奶油橘貓園長',
+  '抹茶三花館長',
+  '焦糖布丁布偶',
+  '芋泥波斯伯爵',
+  '黑糖珍珠賓士',
+  '芝士奶蓋折耳',
+  '可可暹羅店長',
+  '蜜桃虎斑探險家',
+  '雪球白貓園長',
+  '榛果緬因大王',
+  '麻糬短腿貓',
+  '拿鐵英短紳士',
+  '柚子阿比西尼亞',
+  '藍莓斯芬克斯',
+  '蜂蜜挪威森林',
+  '草莓大福白貓',
+  '芝麻湯圓黑貓',
+  '肉桂捲豹貓',
 ];
+
+function pickRandomCatName(): string {
+  return RANDOM_CAT_NAMES[Math.floor(Math.random() * RANDOM_CAT_NAMES.length)];
+}
+
+function createInitialSeats(firstPlayerName: string): PlayerConfig[] {
+  return [
+    { id: 'p1', name: firstPlayerName, isAI: false, avatarColor: '#F97316', catEmoji: '🐱' },
+    { id: 'p2', name: '布偶貓 AI', isAI: true, avatarColor: '#3B82F6', catEmoji: '🤖' },
+    { id: 'p3', name: '三花貓 AI', isAI: true, avatarColor: '#EC4899', catEmoji: '🤖' },
+    { id: 'p4', name: '緬因貓 AI', isAI: true, avatarColor: '#10B981', catEmoji: '🤖' },
+  ];
+}
+
+// Cute Q-version Cat Mascot Trio SVG for the Hero Banner
+const HeroCatMascotsSVG: React.FC = () => (
+  <svg width="168" height="66" viewBox="0 0 168 66" className="drop-shadow-sm">
+    {/* Left: Smiling Orange Tabby */}
+    <g transform="translate(30, 38)">
+      <ellipse cx="0" cy="14" rx="18" ry="12" fill="#FB923C" stroke="#9A3412" strokeWidth="2" />
+      <circle cx="0" cy="-2" r="15" fill="#FDBA74" stroke="#9A3412" strokeWidth="2" />
+      <polygon points="-13,-10 -12,-23 -3,-15" fill="#FB923C" stroke="#9A3412" strokeWidth="1.8" />
+      <polygon points="13,-10 12,-23 3,-15" fill="#FB923C" stroke="#9A3412" strokeWidth="1.8" />
+      <path d="M-4 -13 L-3 -9 M0 -14 L0 -9 M4 -13 L3 -9" stroke="#C2410C" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M-7 -2 Q-5 -5 -3 -2" fill="none" stroke="#3E2723" strokeWidth="2" strokeLinecap="round" />
+      <path d="M3 -2 Q5 -5 7 -2" fill="none" stroke="#3E2723" strokeWidth="2" strokeLinecap="round" />
+      <ellipse cx="-9" cy="2" rx="2.6" ry="1.4" fill="#FDA4AF" />
+      <ellipse cx="9" cy="2" rx="2.6" ry="1.4" fill="#FDA4AF" />
+      <path d="M-2.5 2 Q0 5 2.5 2" fill="none" stroke="#7C2D12" strokeWidth="1.6" strokeLinecap="round" />
+    </g>
+    {/* Center: Royal Fluffy Ragdoll with tiny crown */}
+    <g transform="translate(84, 34)">
+      <ellipse cx="0" cy="17" rx="21" ry="14" fill="#FFFFFF" stroke="#475569" strokeWidth="2" />
+      <circle cx="0" cy="0" r="17" fill="#FFFFFF" stroke="#475569" strokeWidth="2" />
+      <path d="M-15,-5 L-4,2 L-13,6 C-18,3 -18,-2 -15,-5 Z" fill="#94A3B8" />
+      <path d="M15,-5 L4,2 L13,6 C18,3 18,-2 15,-5 Z" fill="#94A3B8" />
+      <polygon points="-14,-11 -13,-25 -4,-15" fill="#64748B" stroke="#334155" strokeWidth="1.8" />
+      <polygon points="14,-11 13,-25 4,-15" fill="#64748B" stroke="#334155" strokeWidth="1.8" />
+      {/* Mini Crown */}
+      <polygon points="-6,-16 -7,-25 -2,-21 0,-26 2,-21 7,-25 6,-16" fill="#FACC15" stroke="#A16207" strokeWidth="1.4" />
+      <circle cx="-6" cy="0" r="3" fill="#3B82F6" />
+      <circle cx="6" cy="0" r="3" fill="#3B82F6" />
+      <circle cx="-6.8" cy="-0.8" r="1" fill="#FFFFFF" />
+      <circle cx="5.2" cy="-0.8" r="1" fill="#FFFFFF" />
+      <polygon points="-2,4 2,4 0,6.2" fill="#FDA4AF" />
+      <path d="M-3 7.5 Q0 10 3 7.5" fill="none" stroke="#475569" strokeWidth="1.5" strokeLinecap="round" />
+    </g>
+    {/* Right: Japanese Calico with leaf */}
+    <g transform="translate(138, 38)">
+      <ellipse cx="0" cy="14" rx="18" ry="12" fill="#FFFFFF" stroke="#44403C" strokeWidth="2" />
+      <circle cx="0" cy="-2" r="15" fill="#FFFFFF" stroke="#44403C" strokeWidth="2" />
+      <path d="M-15,-5 C-15,-14 -5,-16 -3,-7 C-6,-3 -11,-2 -15,-5 Z" fill="#FB923C" />
+      <path d="M15,-4 C15,-13 5,-15 4,-6 C7,-2 11,-1 15,-4 Z" fill="#1E293B" />
+      <polygon points="-13,-10 -12,-23 -3,-15" fill="#FB923C" stroke="#44403C" strokeWidth="1.8" />
+      <polygon points="13,-10 12,-23 3,-15" fill="#1E293B" stroke="#44403C" strokeWidth="1.8" />
+      <circle cx="-5.5" cy="-2" r="2.2" fill="#1E293B" />
+      <circle cx="5.5" cy="-2" r="2.2" fill="#1E293B" />
+      <circle cx="-6.1" cy="-2.7" r="0.8" fill="#FFFFFF" />
+      <circle cx="4.9" cy="-2.7" r="0.8" fill="#FFFFFF" />
+      <ellipse cx="-9.5" cy="1.5" rx="2.5" ry="1.3" fill="#FDA4AF" />
+      <ellipse cx="9.5" cy="1.5" rx="2.5" ry="1.3" fill="#FDA4AF" />
+      <path d="M-2.5 2 Q0 4.8 2.5 2" fill="none" stroke="#44403C" strokeWidth="1.5" strokeLinecap="round" />
+    </g>
+  </svg>
+);
 
 export const SetupScreen: React.FC<SetupScreenProps> = ({
   onStartGame,
@@ -35,12 +114,15 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 }) => {
   const [modeTab, setModeTab] = useState<'local' | 'online'>('local');
   const [playerCount, setPlayerCount] = useState<2 | 3 | 4>(2);
-  const [seats, setSeats] = useState<PlayerConfig[]>(DEFAULT_SEATS);
+  const [initialRandomName] = useState<string>(() => pickRandomCatName());
+  const [seats, setSeats] = useState<PlayerConfig[]>(() =>
+    createInitialSeats(initialRandomName)
+  );
   const [achievementsEnabled, setAchievementsEnabled] = useState<boolean>(true);
   const [extensionEnabled, setExtensionEnabled] = useState<boolean>(false);
 
-  // Online room form state
-  const [onlineName, setOnlineName] = useState<string>('橘貓園長');
+  // Online room form state (randomly generated name on each refresh!)
+  const [onlineName, setOnlineName] = useState<string>(initialRandomName);
   const [onlineMaxPlayers, setOnlineMaxPlayers] = useState<2 | 3 | 4>(4);
   const [joinCode, setJoinCode] = useState<string>('');
   const [onlineBusy, setOnlineBusy] = useState<boolean>(false);
@@ -114,42 +196,64 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   return (
     <div className="min-h-screen flex items-center justify-center p-4 sm:p-6">
       <div className="max-w-4xl w-full bg-white/95 backdrop-blur-md rounded-3xl border-2 border-[#E4CFA8] shadow-xl overflow-hidden">
-        {/* Hero Banner */}
-        <div className="bg-gradient-to-r from-[#FFF3D6] via-[#FDE6C4] to-[#E6F7DF] px-6 py-7 border-b-2 border-[#E8D3AE] relative overflow-hidden">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="text-center md:text-left">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/80 border border-amber-300 text-amber-900 text-xs font-bold mb-2">
-                <span>🐾</span>
-                <span>治癒系貓咪板塊拼接桌遊 · 支援單機 AI 與線上開房</span>
+        {/* Eye-catching Illustrated Cat Park Hero Banner */}
+        <div className="bg-gradient-to-br from-[#FFE8B6] via-[#FFD8A8] to-[#D8F5D0] px-6 py-7 border-b-2 border-[#E4C590] relative overflow-hidden">
+          {/* Decorative soft sun & paw watermarks */}
+          <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-amber-300/35 blur-2xl" />
+          <div className="pointer-events-none absolute -bottom-12 right-12 w-48 h-48 rounded-full bg-emerald-300/30 blur-2xl" />
+          <div className="pointer-events-none absolute top-3 right-6 text-4xl opacity-15 rotate-12 select-none">🐾</div>
+          <div className="pointer-events-none absolute bottom-2 left-8 text-3xl opacity-15 -rotate-12 select-none">🐾</div>
+
+          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="text-center md:text-left flex flex-col items-center md:items-start">
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/90 border border-amber-300 text-amber-900 text-xs font-extrabold shadow-xs mb-2.5">
+                <span>✨</span>
+                <span>治癒系貓咪板塊拼接桌遊 · 單機 AI × 線上開房</span>
               </div>
-              <h1 className="text-3xl sm:text-4xl font-black text-[#3E2718] tracking-tight">
-                貓貓公園 <span className="text-amber-600 font-extrabold">Cat Park</span>
-              </h1>
-              <p className="text-sm text-[#6B4E37] mt-1.5 max-w-lg leading-relaxed">
-                打造最溫馨治癒的專屬貓咪樂園！巧妙拼接貓草花圃、英倫貓別墅與世界奇景生態區，搶先填滿 4 塊土地奪得黃金招財貓雕像！
+              <div className="flex flex-col sm:flex-row items-center gap-3">
+                <h1 className="text-4xl sm:text-5xl font-black text-[#3B2110] tracking-tight drop-shadow-[0_2px_0_rgba(255,255,255,0.85)]">
+                  貓貓公園{' '}
+                  <span className="bg-gradient-to-r from-amber-600 to-orange-500 bg-clip-text text-transparent">
+                    Cat Park
+                  </span>
+                </h1>
+              </div>
+              <p className="text-sm font-medium text-[#5E4028] mt-2 max-w-lg leading-relaxed">
+                打造最萌最治癒的專屬貓咪樂園！巧妙拼接貓草花圃、英倫貓別墅、世界奇景生態區與高空單軌列車，搶先填滿公園奪得黃金招財貓雕像！
               </p>
+              <div className="mt-3">
+                <HeroCatMascotsSVG />
+              </div>
             </div>
 
-            {/* Showcase Cat SVG Tiles */}
-            <div className="flex items-center gap-3 shrink-0 animate-float-slow">
-              <div className="p-2 bg-white/90 rounded-2xl shadow-md border border-amber-200 -rotate-3">
+            {/* Showcase Floating Q-Version Cat SVG Tiles */}
+            <div className="grid grid-cols-2 gap-2.5 shrink-0 animate-float-slow">
+              <div className="p-2 bg-white/95 rounded-2xl shadow-md border-2 border-purple-200 -rotate-3 flex items-center justify-center">
                 <TileArtSVG
                   defId={HOUSE_TILES[0].id}
                   cells={HOUSE_TILES[0].cells}
-                  cellSize={30}
+                  cellSize={28}
                   points={6}
                 />
               </div>
-              <div className="p-2 bg-white/90 rounded-2xl shadow-md border border-amber-200 rotate-2">
+              <div className="p-2 bg-white/95 rounded-2xl shadow-md border-2 border-rose-200 rotate-3 flex items-center justify-center">
                 <TileArtSVG
-                  defId={ENCLOSURE_TILES[1].id}
-                  cells={ENCLOSURE_TILES[1].cells}
-                  cellSize={24}
+                  defId={ENCLOSURE_TILES[2].id}
+                  cells={ENCLOSURE_TILES[2].cells}
+                  cellSize={22}
                   points={7}
                 />
               </div>
-              <div className="p-1.5 bg-amber-50 rounded-2xl shadow-md border border-amber-300">
-                <ManekiNekoStatueSVG points={16} size={52} />
+              <div className="p-2 bg-white/95 rounded-2xl shadow-md border-2 border-amber-300 rotate-2 flex items-center justify-center">
+                <TileArtSVG
+                  defId={BIG_CAT_TILES[0].id}
+                  cells={BIG_CAT_TILES[0].cells}
+                  cellSize={18}
+                  points={11}
+                />
+              </div>
+              <div className="p-2 bg-gradient-to-br from-amber-50 to-yellow-100 rounded-2xl shadow-md border-2 border-amber-400 -rotate-2 flex items-center justify-center">
+                <ManekiNekoStatueSVG points={16} size={54} />
               </div>
             </div>
           </div>
@@ -189,14 +293,24 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               <div className="flex flex-col gap-4">
                 <div>
                   <label className="text-xs font-extrabold text-[#5C3A21]">你的園長暱稱</label>
-                  <input
-                    type="text"
-                    value={onlineName}
-                    onChange={(e) => setOnlineName(e.target.value)}
-                    placeholder="輸入你的名稱..."
-                    maxLength={16}
-                    className="mt-1.5 w-full bg-white rounded-xl px-3 py-2 text-sm font-bold text-[#3E2E23] border-2 border-[#E4CFA8] focus:outline-none focus:ring-2 focus:ring-amber-400"
-                  />
+                  <div className="flex gap-2 mt-1.5">
+                    <input
+                      type="text"
+                      value={onlineName}
+                      onChange={(e) => setOnlineName(e.target.value)}
+                      placeholder="輸入你的名稱..."
+                      maxLength={16}
+                      className="flex-1 bg-white rounded-xl px-3 py-2 text-sm font-bold text-[#3E2E23] border-2 border-[#E4CFA8] focus:outline-none focus:ring-2 focus:ring-amber-400"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setOnlineName(pickRandomCatName())}
+                      className="px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 flex items-center justify-center cursor-pointer"
+                      title="隨機產生可愛貓咪暱稱"
+                    >
+                      <Dices size={17} />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Join Existing Room Card */}
@@ -328,6 +442,16 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                     onChange={(e) => updateName(idx, e.target.value)}
                     className="flex-1 bg-white rounded-lg px-2.5 py-1.5 text-sm font-bold text-[#3E2E23] border border-[#E4CFA8] focus:outline-none focus:ring-2 focus:ring-amber-400"
                   />
+                  {idx === 0 && (
+                    <button
+                      type="button"
+                      onClick={() => updateName(0, pickRandomCatName())}
+                      className="p-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 cursor-pointer"
+                      title="隨機換一個可愛暱稱"
+                    >
+                      <Dices size={15} />
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => toggleSeatAI(idx)}
@@ -455,9 +579,6 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               <div>
                 • 按 <kbd className="px-1 bg-amber-100 rounded border border-amber-300 font-bold">R</kbd> 旋轉 90° ／{' '}
                 <kbd className="px-1 bg-amber-100 rounded border border-amber-300 font-bold">F</kbd> 翻轉板塊
-              </div>
-              <div className="text-[10px] text-emerald-700 font-bold pt-1">
-                ✅ 支援 Node.js + Socket.io 線上即時多人開房對戰
               </div>
             </div>
           </div>

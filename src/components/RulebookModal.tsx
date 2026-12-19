@@ -188,28 +188,74 @@ export const RulebookModal: React.FC<RulebookModalProps> = ({ onClose }) => {
             </div>
           </section>
 
-          {/* 5. 進階成就系統 */}
-          <section>
-            <h3 className="text-sm sm:text-base font-black text-[#3E2718] mb-2 flex items-center gap-1.5">
-              <span>🏆</span>
-              <span>五、進階成就系統（每局隨機抽出 3 張）</span>
-            </h3>
-            <p className="text-xs text-[#6B4E37] mb-2">
-              開啟成就模式後，每局隨機從以下 10 種成就中抽出 3 張作為共用目標，先達成條件者可立即領取最上層最高分徽章（每人每張限領 1 次）：
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-              {ACHIEVEMENT_CATALOG.map((ach) => (
-                <div
-                  key={ach.id}
-                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white border border-[#E8D9BE] text-xs"
-                >
-                  <span className="text-base shrink-0">{ach.emoji}</span>
-                  <div className="min-w-0">
-                    <span className="font-extrabold text-[#3E2718]">{ach.name}：</span>
-                    <span className="text-stone-600">{ach.description}</span>
+          {/* 5. 進階成就系統（清楚區分一般模式與擴充包專屬成就卡） */}
+          <section className="space-y-3">
+            <div>
+              <h3 className="text-sm sm:text-base font-black text-[#3E2718] mb-1.5 flex items-center gap-1.5">
+                <span>🏆</span>
+                <span>五、進階成就系統（每局隨機抽出 3 張）</span>
+              </h3>
+              <p className="text-xs text-[#6B4E37]">
+                開啟成就模式後，每局隨機抽出 3 張作為共用目標，先達成條件者可立即領取最上層最高分徽章（每人每張限領 1 次）：
+              </p>
+            </div>
+
+            {/* 一般模式成就卡 */}
+            <div className="bg-[#FDF9F1] rounded-2xl p-3 border border-[#E6D3B1]">
+              <div className="text-xs font-black text-[#5C3A21] mb-2 flex items-center gap-1.5">
+                <span>🏅</span>
+                <span>一般模式成就卡（10 張）</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                {ACHIEVEMENT_CATALOG.filter((a) => !a.extensionOnly).map((ach) => (
+                  <div
+                    key={ach.id}
+                    className="flex items-start gap-2 px-2.5 py-1.5 rounded-xl bg-white border border-[#E8D9BE] text-xs"
+                  >
+                    <span className="text-base shrink-0 mt-0.5">{ach.emoji}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-extrabold text-[#3E2718]">{ach.name}</span>
+                        <span className="text-[10px] font-bold text-amber-700 shrink-0">
+                          {ach.points34P.join('/')}分
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-stone-600 leading-snug">
+                        {ach.description}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
+            </div>
+
+            {/* 擴充包專屬成就卡 */}
+            <div className="bg-orange-50/80 rounded-2xl p-3 border border-orange-300">
+              <div className="text-xs font-black text-orange-950 mb-2 flex items-center gap-1.5">
+                <span>🦁</span>
+                <span>擴充包專屬成就卡（4 張 · 啟用「大貓與單軌列車擴充包」時加入）</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                {ACHIEVEMENT_CATALOG.filter((a) => a.extensionOnly).map((ach) => (
+                  <div
+                    key={ach.id}
+                    className="flex items-start gap-2 px-2.5 py-1.5 rounded-xl bg-white border border-orange-200 text-xs"
+                  >
+                    <span className="text-base shrink-0 mt-0.5">{ach.emoji}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-extrabold text-orange-950">{ach.name}</span>
+                        <span className="text-[10px] font-bold text-orange-700 shrink-0">
+                          {ach.points34P.join('/')}分
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-stone-600 leading-snug">
+                        {ach.description}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </section>
 

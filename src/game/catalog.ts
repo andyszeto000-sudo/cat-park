@@ -885,16 +885,16 @@ export const ACHIEVEMENT_CATALOG: AchievementDefinition[] = [
     accentColor: '#D97706',
     bgColor: '#FFFBEB',
   },
-  // 5: 4 座二級中型貓舍
+  // 5: 5 座二級中型貓舍且涵蓋全部 4 種不同貓舍造型
   {
     id: 'ach_houses',
     name: '貓舍建築大師',
-    description: '公園內建造至少 4 座「二級中型貓舍」',
+    description: '建造至少 5 座「二級中型貓舍」，且集齊全部 4 種不同貓舍造型',
     emoji: '🏠',
     ruleType: 'house_count',
-    targetCount: 4,
-    points2P: [9, 6],
-    points34P: [9, 6, 3],
+    targetCount: 5,
+    points2P: [10, 7],
+    points34P: [10, 7, 4],
     accentColor: '#0284C7',
     bgColor: '#F0F9FF',
   },
@@ -953,17 +953,17 @@ export const ACHIEVEMENT_CATALOG: AchievementDefinition[] = [
     accentColor: '#65A30D',
     bgColor: '#F7FEE7',
   },
-  // 10: 3 塊不同 4×4 土地各有至少 1 張《貓草小花圃》
+  // 10: 4 塊不同 4×4 土地各有至少 1 張《貓草小花圃》
   {
     id: 'ach_catgrass_parks',
     name: '處處有貓草',
-    description: '在 3 塊不同的 4×4 公園土地上各有至少 1 張「貓草小花圃」',
+    description: '在 4 塊不同的 4×4 公園土地上各有至少 1 張「貓草小花圃」',
     emoji: '🌿',
     ruleType: 'tile_on_distinct_boards',
     targetDefId: 'green_catgrass',
-    targetCount: 3,
-    points2P: [8, 5],
-    points34P: [8, 5, 2],
+    targetCount: 4,
+    points2P: [6, 4],
+    points34P: [6, 4, 2],
     accentColor: '#16A34A',
     bgColor: '#F0FDF4',
   },
@@ -1010,7 +1010,7 @@ export const ACHIEVEMENT_CATALOG: AchievementDefinition[] = [
   {
     id: 'ach_all_greens',
     name: '綠化全圖鑑達人',
-    description: '公園內建造全部 4 種不同造型的「一級綠化設施」',
+    description: '建造全部 4 種不同造型的「一級綠化設施」，且 4 種彼此相鄰連成同一片綠地',
     emoji: '🌸',
     ruleType: 'all_four_green_types',
     targetCount: 4,

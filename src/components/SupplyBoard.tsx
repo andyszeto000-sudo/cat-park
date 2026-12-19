@@ -72,6 +72,34 @@ export const SupplyBoard: React.FC<SupplyBoardProps> = ({
   const isExpansionReward =
     isHumanTurn && pendingRewards.some((r) => r.type === 'expansion');
 
+  // Clearly count remaining claimable facilities by tier so players know exact quota & types!
+  const tileRewardCounts = { enclosure: 0, house: 0, green: 0 };
+  let expansionRewardCount = 0;
+  if (isHumanTurn) {
+    for (const r of pendingRewards) {
+      if (r.type === 'tile') {
+        if (r.maxTier === 'enclosure') tileRewardCounts.enclosure++;
+        else if (r.maxTier === 'house') tileRewardCounts.house++;
+        else if (r.maxTier === 'green') tileRewardCounts.green++;
+      } else if (r.type === 'expansion') {
+        expansionRewardCount++;
+      }
+    }
+  }
+  const totalClaimableTiles =
+    tileRewardCounts.enclosure + tileRewardCounts.house + tileRewardCounts.green;
+
+  const rewardSummaryParts: string[] = [];
+  if (tileRewardCounts.enclosure > 0) {
+    rewardSummaryParts.push(`三級生態區(或以下) ×${tileRewardCounts.enclosure}`);
+  }
+  if (tileRewardCounts.house > 0) {
+    rewardSummaryParts.push(`二級貓舍(或以下) ×${tileRewardCounts.house}`);
+  }
+  if (tileRewardCounts.green > 0) {
+    rewardSummaryParts.push(`一級綠化 ×${tileRewardCounts.green}`);
+  }
+
   return (
     <div className="bg-white/90 backdrop-blur-sm rounded-2xl border-2 border-[#E5D3B3] shadow-sm p-3.5 flex flex-col gap-3.5">
       {/* Header & Active Reward Prompt */}
@@ -80,19 +108,17 @@ export const SupplyBoard: React.FC<SupplyBoardProps> = ({
           <span>🏪</span>
           <span>中央供應區（剩餘牌堆一覽）</span>
         </h2>
-        {tileRewardTier && (
-          <div className="px-2.5 py-1 rounded-full bg-amber-500 text-white text-xs font-bold shadow animate-pulse">
-            🎁 請選擇領取：
-            {tileRewardTier === 'enclosure'
-              ? '三級生態區／二級貓舍／一級綠化'
-              : tileRewardTier === 'house'
-                ? '二級貓舍／一級綠化'
-                : '一級綠化'}
+        {totalClaimableTiles > 0 && (
+          <div className="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-extrabold shadow animate-pulse flex items-center gap-1.5 flex-wrap">
+            <span>🎁 尚可領取共 {totalClaimableTiles} 張設施：</span>
+            <span className="bg-white/20 px-2 py-0.5 rounded-lg">
+              {rewardSummaryParts.join(' ＋ ')}
+            </span>
           </div>
         )}
-        {isExpansionReward && (
-          <div className="px-2.5 py-1 rounded-full bg-amber-600 text-white text-xs font-bold shadow animate-pulse">
-            🏗️ 選擇下方土地牌堆，再點擊公園虛線處擴建！
+        {expansionRewardCount > 0 && (
+          <div className="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold shadow animate-pulse">
+            🗺️ 尚可擴建 {expansionRewardCount} 塊 4×4 土地（選下方牌堆再點公園空格）
           </div>
         )}
       </div>

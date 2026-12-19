@@ -470,11 +470,16 @@ export function getAchievementProgress(
       return { current: count, target: def.targetCount, met: count >= def.targetCount };
     }
     case 'house_count': {
-      let count = 0;
-      for (const pt of player.placedTiles) {
-        if (TILE_MAP[pt.defId].category === 'house') count++;
-      }
-      return { current: count, target: def.targetCount, met: count >= def.targetCount };
+      // Must build >= targetCount (5) Animal Houses AND include all 4 distinct house types!
+      const houses = player.placedTiles.filter((pt) => TILE_MAP[pt.defId].category === 'house');
+      const distinctHouseTypes = new Set(houses.map((pt) => pt.defId)).size;
+      const met = houses.length >= def.targetCount && distinctHouseTypes >= 4;
+      // Show count capped at targetCount-1 if still missing a house type
+      const displayCurrent =
+        houses.length >= def.targetCount && distinctHouseTypes < 4
+          ? def.targetCount - 1
+          : Math.min(houses.length, def.targetCount);
+      return { current: displayCurrent, target: def.targetCount, met };
     }
     case 'adjacent_enclosures': {
       const enclosures = player.placedTiles.filter(
@@ -528,11 +533,36 @@ export function getAchievementProgress(
       return { current: seen.size, target: 4, met: seen.size >= 4 };
     }
     case 'all_four_green_types': {
-      const seen = new Set<string>();
-      for (const pt of player.placedTiles) {
-        if (TILE_MAP[pt.defId].category === 'green') seen.add(pt.defId);
+      // Must have a single orthogonally-connected cluster of Green Area tiles containing ALL 4 distinct green types!
+      const greens = player.placedTiles.filter((pt) => TILE_MAP[pt.defId].category === 'green');
+      if (greens.length === 0) return { current: 0, target: 4, met: false };
+      const visited = new Set<number>();
+      let maxDistinctInCluster = 0;
+
+      for (let i = 0; i < greens.length; i++) {
+        if (visited.has(i)) continue;
+        const queue = [i];
+        visited.add(i);
+        const clusterTypes = new Set<string>();
+        while (queue.length > 0) {
+          const curr = queue.shift()!;
+          clusterTypes.add(greens[curr].defId);
+          for (let j = 0; j < greens.length; j++) {
+            if (!visited.has(j) && areTilesAdjacent(greens[curr], greens[j])) {
+              visited.add(j);
+              queue.push(j);
+            }
+          }
+        }
+        if (clusterTypes.size > maxDistinctInCluster) {
+          maxDistinctInCluster = clusterTypes.size;
+        }
       }
-      return { current: seen.size, target: 4, met: seen.size >= 4 };
+      return {
+        current: maxDistinctInCluster,
+        target: 4,
+        met: maxDistinctInCluster >= 4,
+      };
     }
   }
 }
